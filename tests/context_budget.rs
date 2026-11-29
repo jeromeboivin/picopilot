@@ -50,6 +50,7 @@ async fn context_budget(runtime: &AppRuntime) -> Result<ContextBudget, Box<dyn s
         .context_info(MetadataContextInfoRequest {
             output_token_limit: 0,
             prompt_token_limit: 0,
+            provider_id: None,
             selected_model: runtime.active_model_options.model.clone(),
         })
         .await?

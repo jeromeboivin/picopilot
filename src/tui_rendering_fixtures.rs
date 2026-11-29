@@ -1010,6 +1010,8 @@ fn setup_session_picker(app: &mut App) {
             modified_time: "2026-01-01T12:01:00Z".to_string(),
             summary: Some("first gallery session".to_string()),
             is_remote: false,
+            client_name: None,
+            last_client_name: None,
         },
         SessionMetadata {
             session_id: SessionId::from("session-2"),
@@ -1017,6 +1019,8 @@ fn setup_session_picker(app: &mut App) {
             modified_time: "2026-01-01T12:02:00Z".to_string(),
             summary: Some("second gallery session".to_string()),
             is_remote: true,
+            client_name: None,
+            last_client_name: None,
         },
     ]);
 }

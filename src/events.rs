@@ -6,8 +6,8 @@ use github_copilot_sdk::session_events::{
     AssistantReasoningDeltaData, SessionErrorData, SessionModelChangeData, SessionTodosChangedData,
     SessionUsageInfoData, SessionWarningData, SubagentCompletedData, SubagentFailedData,
     SubagentStartedData, ToolExecutionCompleteContent, ToolExecutionCompleteData,
-    ToolExecutionCompleteResult, ToolExecutionPartialResultData, ToolExecutionProgressData,
-    ToolExecutionStartData, UserMessageData,
+    ToolExecutionCompleteResult, ToolExecutionProgressData, ToolExecutionStartData,
+    ToolShellOutputData, UserMessageData,
 };
 use github_copilot_sdk::types::SessionEvent;
 
@@ -342,6 +342,13 @@ fn map_tool_completion(
     )
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LegacyToolExecutionPartialResultData {
+    partial_output: String,
+    tool_call_id: String,
+}
+
 pub fn event_update(event: &SessionEvent) -> Option<EventUpdate> {
     let agent_id = event.agent_id.clone();
     match event.event_type.as_str() {
@@ -399,10 +406,17 @@ pub fn event_update(event: &SessionEvent) -> Option<EventUpdate> {
                 })
         }
         "tool.execution_partial_result" => event
-            .typed_data::<ToolExecutionPartialResultData>()
+            .typed_data::<LegacyToolExecutionPartialResultData>()
             .map(|data| EventUpdate::ToolOutput {
                 tool_call_id: data.tool_call_id,
                 content: data.partial_output,
+                agent_id,
+            }),
+        "tool.shell_output" => event
+            .typed_data::<ToolShellOutputData>()
+            .map(|data| EventUpdate::ToolOutput {
+                tool_call_id: data.tool_call_id,
+                content: data.text,
                 agent_id,
             }),
         "tool.execution_progress" => {
@@ -821,6 +835,16 @@ mod tests {
             }),
             ..partial.clone()
         };
+        let shell_output = SessionEvent {
+            id: "event-shell-output".to_string(),
+            event_type: "tool.shell_output".to_string(),
+            data: json!({
+                "toolCallId": "tool-1",
+                "text": "another chunk",
+                "sequence": 0
+            }),
+            ..partial.clone()
+        };
 
         assert_eq!(
             event_update(&partial),
@@ -835,6 +859,14 @@ mod tests {
             Some(EventUpdate::ToolProgress {
                 tool_call_id: "tool-1".to_string(),
                 content: "waiting".to_string(),
+                agent_id: None,
+            })
+        );
+        assert_eq!(
+            event_update(&shell_output),
+            Some(EventUpdate::ToolOutput {
+                tool_call_id: "tool-1".to_string(),
+                content: "another chunk".to_string(),
                 agent_id: None,
             })
         );

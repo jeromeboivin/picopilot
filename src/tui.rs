@@ -607,11 +607,9 @@ where
     SingleFuture: Future<Output = Result<(), Error>>,
     IsTransportFailure: Fn(&Error) -> bool,
 {
-    match fleet_start(FleetStartRequest {
-        prompt: Some(prompt.clone()),
-    })
-    .await
-    {
+    let mut request = FleetStartRequest::default();
+    request.prompt = Some(prompt.clone());
+    match fleet_start(request).await {
         Ok(result) if result.started => Ok(SendPath::Fleet),
         Err(error) if is_transport_failure(&error) => Err(error),
         Ok(_) | Err(_) => {
@@ -3355,7 +3353,8 @@ async fn process_terminal_events(
                         .get_current()
                         .await
                         .ok()
-                        .map(|result| result.agent.id);
+                        .and_then(|result| result.agent)
+                        .map(|agent| agent.id);
                     app.set_agents(list.agents, active);
                 }
                 Err(error) => app.add_local_output(format!("Could not list agents: {error}")),
@@ -7342,6 +7341,8 @@ mod tests {
                 modified_time: format!("2026-08-31T12:{index:02}:00Z"),
                 summary: Some(format!("session-{index}")),
                 is_remote: false,
+                client_name: None,
+                last_client_name: None,
             })
             .collect()
     }
@@ -7956,6 +7957,8 @@ mod tests {
             modified_time: "2026-08-31T12:01:00Z".to_string(),
             summary: Some("first session".to_string()),
             is_remote: false,
+            client_name: None,
+            last_client_name: None,
         }]);
         let mut terminal = Terminal::new(TestBackend::new(80, 14)).expect("test terminal");
 
@@ -9776,6 +9779,8 @@ mod tests {
             modified_time: HOSTILE.to_string(),
             summary: Some(HOSTILE.to_string()),
             is_remote: false,
+            client_name: None,
+            last_client_name: None,
         }]);
         assert_safe("sessions", &sessions);
 
@@ -10485,6 +10490,8 @@ mod tests {
                 modified_time: "2026-08-31T12:01:00Z".to_string(),
                 summary: Some("first".to_string()),
                 is_remote: false,
+                client_name: None,
+                last_client_name: None,
             },
             SessionMetadata {
                 session_id: SessionId::from("session-2"),
@@ -10492,6 +10499,8 @@ mod tests {
                 modified_time: "2026-08-31T12:02:00Z".to_string(),
                 summary: Some("second".to_string()),
                 is_remote: false,
+                client_name: None,
+                last_client_name: None,
             },
         ]);
 
@@ -10512,6 +10521,8 @@ mod tests {
             modified_time: "2026-08-31T12:02:00Z".to_string(),
             summary: Some("second".to_string()),
             is_remote: false,
+            client_name: None,
+            last_client_name: None,
         }]);
         assert_eq!(
             handle_key(&mut app, key(KeyCode::Enter, KeyEventKind::Press)),
@@ -10554,6 +10565,8 @@ mod tests {
             modified_time: "2026-08-31T12:01:00Z".to_string(),
             summary: Some("first".to_string()),
             is_remote: false,
+            client_name: None,
+            last_client_name: None,
         }]);
 
         assert_eq!(

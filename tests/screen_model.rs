@@ -1339,6 +1339,8 @@ fn footer_constrained_models_and_sessions_keep_selected_controls() {
         start_time: "2026-10-05T12:00:00Z".into(),
         modified_time: "2026-10-05T12:00:00Z".into(),
         is_remote: false,
+        client_name: None,
+        last_client_name: None,
     }]);
     let terminal = draw_startup(&app, 80, 7);
     assert!(terminal_text(&terminal).contains("Updated"));
