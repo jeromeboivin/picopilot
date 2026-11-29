@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
-use github_copilot_sdk::types::SessionId;
+use copilot_sdk::types::SessionId;
 use picopilot::config::AppConfig;
 use picopilot::headless;
 use picopilot::provider_config;

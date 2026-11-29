@@ -746,7 +746,7 @@ async fn connect_to_copilot(config: &AppConfig) -> Result<(), String> {
         .working_directory()
         .map_err(|error| error.to_string())?;
     let client_options = config.client_options_in(&working_directory);
-    let client = github_copilot_sdk::Client::start(client_options)
+    let client = copilot_sdk::Client::start(client_options)
         .await
         .map_err(|error| error.to_string())?;
     client

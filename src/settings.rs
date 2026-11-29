@@ -5,8 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
-use github_copilot_sdk::types::McpServerConfig;
-use github_copilot_sdk::IndexMap;
+use copilot_sdk::types::McpServerConfig;
+use copilot_sdk::IndexMap;
 use serde_json::Value;
 
 pub fn home_dir() -> Option<PathBuf> {

@@ -3,7 +3,7 @@
 use std::io::{IsTerminal, Read};
 use std::time::Instant;
 
-use github_copilot_sdk::session_events::{
+use copilot_sdk::session_events::{
     AssistantMessageData, AssistantUsageData, SessionErrorData, SessionWarningData,
 };
 

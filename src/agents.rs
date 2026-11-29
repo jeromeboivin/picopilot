@@ -2,7 +2,7 @@
 use std::fs;
 use std::path::Path;
 
-use github_copilot_sdk::types::{CustomAgentConfig, ResumeSessionConfig, SessionConfig};
+use copilot_sdk::types::{CreateSessionOptions, CustomAgentConfig, ResumeSessionOptions};
 use serde::Deserialize;
 
 #[derive(Default, Deserialize)]
@@ -64,19 +64,19 @@ pub(crate) fn discover_extra(home: Option<&Path>) -> Vec<CustomAgentConfig> {
         .collect()
 }
 
-pub(crate) fn configure_session(config: &mut SessionConfig) {
+pub(crate) fn configure_session(config: &mut CreateSessionOptions) {
     config.enable_config_discovery = Some(true);
     let agents = discover_extra(crate::skills::home_directory().as_deref());
     if !agents.is_empty() {
-        config.custom_agents = Some(agents);
+        config.agents.definitions = Some(agents);
     }
 }
 
-pub(crate) fn configure_resume(config: &mut ResumeSessionConfig) {
+pub(crate) fn configure_resume(config: &mut ResumeSessionOptions) {
     config.enable_config_discovery = Some(true);
     let agents = discover_extra(crate::skills::home_directory().as_deref());
     if !agents.is_empty() {
-        config.custom_agents = Some(agents);
+        config.agents.definitions = Some(agents);
     }
 }
 

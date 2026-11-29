@@ -27,11 +27,11 @@ use ratatui::Terminal;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
-use github_copilot_sdk::rpc::{AgentInfo, AgentSelectRequest};
-use github_copilot_sdk::rpc::{FleetStartRequest, FleetStartResult, TasksStartAgentRequest};
-use github_copilot_sdk::subscription::EventSubscription;
-use github_copilot_sdk::subscription::RecvErrorKind;
-use github_copilot_sdk::types::{ContextTier, Model, SessionId, SessionMetadata, SetModelOptions};
+use copilot_sdk::rpc::{AgentInfo, AgentSelectRequest};
+use copilot_sdk::rpc::{FleetStartRequest, FleetStartResult, TasksStartAgentRequest};
+use copilot_sdk::subscription::EventSubscription;
+use copilot_sdk::subscription::RecvErrorKind;
+use copilot_sdk::types::{ContextTier, Model, SessionId, SessionMetadata, SetModelOptions};
 
 use crate::ansi::{plain_from_sanitized, sanitize_ansi, sanitize_plain, AnsiSanitizer};
 use crate::input_editor::InputEditor;
@@ -1694,7 +1694,7 @@ impl App {
         self.push_entry(ChatEntry::Diagnostic(sanitize_plain(&message.into())));
     }
 
-    pub fn replace_history(&mut self, events: &[github_copilot_sdk::types::SessionEvent]) {
+    pub fn replace_history(&mut self, events: &[copilot_sdk::types::SessionEvent]) {
         self.dismiss_startup_surface();
         self.reset_screen_lifecycle();
         self.pending_user_messages.clear();
@@ -3443,8 +3443,8 @@ async fn run_loop(
                         &event,
                     );
                     if event.event_type == "session.mode_changed" {
-                        if let Some(data) = event.typed_data::<github_copilot_sdk::session_events::SessionModeChangedData>() {
-                            app.plan_mode = data.new_mode == github_copilot_sdk::session_events::SessionMode::Plan;
+                        if let Some(data) = event.typed_data::<copilot_sdk::session_events::SessionModeChangedData>() {
+                            app.plan_mode = data.new_mode == copilot_sdk::session_events::SessionMode::Plan;
                         }
                     }
                     if let Some(update) = crate::events::event_update(&event) {
@@ -3552,8 +3552,8 @@ async fn auto_compact(app: &mut App, runtime: &AppRuntime) {
             .await;
     }
     // Picopilot already ran `PreCompact`; `manual` keeps the runtime event from re-firing it.
-    let request = github_copilot_sdk::rpc::HistoryCompactRequest {
-        trigger: Some(github_copilot_sdk::rpc::HistoryCompactRequestTrigger::Manual),
+    let request = copilot_sdk::rpc::HistoryCompactRequest {
+        trigger: Some(copilot_sdk::rpc::HistoryCompactRequestTrigger::Manual),
         ..Default::default()
     };
     match runtime
@@ -3894,9 +3894,9 @@ async fn process_terminal_events(
                             .iter()
                             .map(|(name, server)| {
                                 let kind = match server {
-                                    github_copilot_sdk::types::McpServerConfig::Stdio(_) => "stdio",
-                                    github_copilot_sdk::types::McpServerConfig::Http(_) => "http",
-                                    github_copilot_sdk::types::McpServerConfig::Sse(_) => "sse",
+                                    copilot_sdk::types::McpServerConfig::Stdio(_) => "stdio",
+                                    copilot_sdk::types::McpServerConfig::Http(_) => "http",
+                                    copilot_sdk::types::McpServerConfig::Sse(_) => "sse",
                                     _ => "other",
                                 };
                                 Line::from(sanitize_plain(&format!("{name} · {kind}")))
@@ -3907,9 +3907,9 @@ async fn process_terminal_events(
             }
             UiAction::Shell(command) => {
                 runtime.mark_conversation_started();
-                let request = github_copilot_sdk::rpc::ShellExecuteUserRequestedRequest {
+                let request = copilot_sdk::rpc::ShellExecuteUserRequestedRequest {
                     command,
-                    request_id: github_copilot_sdk::types::RequestId::new(format!(
+                    request_id: copilot_sdk::types::RequestId::new(format!(
                         "picopilot-shell-{}",
                         app.entries.len()
                     )),
@@ -3946,9 +3946,9 @@ async fn process_terminal_events(
                         .pre_compact(runtime.session.id().as_ref(), "manual", &instructions)
                         .await;
                 }
-                let request = github_copilot_sdk::rpc::HistoryCompactRequest {
+                let request = copilot_sdk::rpc::HistoryCompactRequest {
                     custom_instructions: (!instructions.is_empty()).then_some(instructions),
-                    trigger: Some(github_copilot_sdk::rpc::HistoryCompactRequestTrigger::Manual),
+                    trigger: Some(copilot_sdk::rpc::HistoryCompactRequestTrigger::Manual),
                     ..Default::default()
                 };
                 match runtime
@@ -6042,7 +6042,7 @@ fn model_cost_label_for(model: &Model, is_local: bool) -> String {
 }
 
 fn token_prices_usd_per_million(
-    prices: &github_copilot_sdk::types::ModelBillingTokenPrices,
+    prices: &copilot_sdk::types::ModelBillingTokenPrices,
 ) -> Option<(f64, f64)> {
     let batch_size = prices.batch_size.filter(|batch_size| *batch_size > 0)? as f64;
     let (input, output) = prices.input_price.zip(prices.output_price)?;
@@ -7749,9 +7749,9 @@ mod tests {
     use std::pin::Pin;
     use std::time::Duration;
 
+    use copilot_sdk::rpc::{AgentInfo, FleetStartResult};
+    use copilot_sdk::types::{ContextTier, Model, SessionId, SessionMetadata};
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-    use github_copilot_sdk::rpc::{AgentInfo, FleetStartResult};
-    use github_copilot_sdk::types::{ContextTier, Model, SessionId, SessionMetadata};
     use ratatui::backend::TestBackend;
     use ratatui::style::{Color, Modifier, Style};
     use ratatui::text::Line;
@@ -10932,7 +10932,7 @@ mod tests {
     fn resumed_history_replaces_the_previous_transcript() {
         let mut app = App::new(None);
         app.add_user_message("old session".to_string());
-        let events = vec![github_copilot_sdk::types::SessionEvent {
+        let events = vec![copilot_sdk::types::SessionEvent {
             id: "event-user".to_string(),
             timestamp: "2026-08-31T12:00:00Z".to_string(),
             parent_id: None,

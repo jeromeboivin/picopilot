@@ -1,7 +1,7 @@
 use clap::Parser;
-use github_copilot_sdk::rpc::MetadataContextInfoRequest;
-use github_copilot_sdk::session_events::ToolExecutionStartData;
-use github_copilot_sdk::types::{SessionEvent, SetModelOptions};
+use copilot_sdk::rpc::MetadataContextInfoRequest;
+use copilot_sdk::session_events::ToolExecutionStartData;
+use copilot_sdk::types::{SessionEvent, SetModelOptions};
 use picopilot::config::AppConfig;
 use picopilot::provider_config::ProviderConfigFile;
 use picopilot::runtime::{connect, connect_with_toolset, AppRuntime};
@@ -51,6 +51,7 @@ async fn context_budget(runtime: &AppRuntime) -> Result<ContextBudget, Box<dyn s
             output_token_limit: 0,
             prompt_token_limit: 0,
             provider_id: None,
+            resolve_output_token_limit: None,
             selected_model: runtime.active_model_options.model.clone(),
         })
         .await?

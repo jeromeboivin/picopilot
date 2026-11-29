@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::time::Duration;
 
-use github_copilot_sdk::types::{NamedProviderConfig, ProviderModelConfig};
+use copilot_sdk::types::{NamedProviderConfig, ProviderModelConfig};
 use serde::Deserialize;
 
 pub const DEFAULT_PROVIDER_NAME: &str = "local";

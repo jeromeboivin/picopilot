@@ -3,11 +3,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use github_copilot_sdk::{
+use copilot_sdk::{
     handler::PermissionHandler,
     session_events::SessionModelChangeData,
     types::{
-        DeliveryMode, MessageOptions, Model, ResumeSessionConfig, SessionEvent, SessionId,
+        DeliveryMode, MessageOptions, Model, ResumeSessionOptions, SessionEvent, SessionId,
         SetModelOptions,
     },
     Client, ClientOptions, Error as SdkError,
@@ -53,7 +53,7 @@ pub struct AppRuntime {
     pub client: Client,
     pub permission_requests: tokio::sync::mpsc::UnboundedReceiver<ApprovalRequest>,
     permission_handler: Arc<dyn PermissionHandler>,
-    pub session: github_copilot_sdk::session::Session,
+    pub session: copilot_sdk::session::Session,
     pub models: Vec<Model>,
     pub provider_registry: Option<ProviderRegistry>,
     /// One [`EventUpdate::Banner`] per configured provider that failed discovery at startup
@@ -82,14 +82,14 @@ pub struct AppRuntime {
     runtime_compaction_threshold: Option<f64>,
 }
 
-fn apply_active_model_options(config: &mut ResumeSessionConfig, options: &ActiveModelOptions) {
+fn apply_active_model_options(config: &mut ResumeSessionOptions, options: &ActiveModelOptions) {
     config.model = options.model.clone();
-    config.reasoning_effort = options.reasoning_effort.clone();
-    config.context_tier = options.context_tier.clone();
+    config.inference.reasoning_effort = options.reasoning_effort.clone();
+    config.inference.context_tier = options.context_tier.clone();
 }
 
 fn apply_optional_active_model_options(
-    config: &mut ResumeSessionConfig,
+    config: &mut ResumeSessionOptions,
     options: Option<&ActiveModelOptions>,
 ) {
     if let Some(options) = options {
@@ -97,10 +97,12 @@ fn apply_optional_active_model_options(
     }
 }
 
-fn apply_toolset(config: ResumeSessionConfig, toolset: Toolset) -> ResumeSessionConfig {
-    config
-        .with_available_tools(toolset.available_tools())
-        .with_excluded_tools(crate::toolset::EXCLUDED_TOOLS.iter().copied())
+fn apply_toolset(config: ResumeSessionOptions, toolset: Toolset) -> ResumeSessionOptions {
+    config.with_tools(|tools| {
+        tools
+            .with_available_tools(toolset.available_tools())
+            .with_excluded_tools(crate::toolset::EXCLUDED_TOOLS.iter().copied())
+    })
 }
 
 fn default_toolset_for_model(
@@ -153,13 +155,15 @@ fn toolset_transition(conversation_has_history: bool) -> ToolsetTransition {
 }
 
 fn apply_provider_registry(
-    config: ResumeSessionConfig,
+    config: ResumeSessionOptions,
     registry: Option<&ProviderRegistry>,
-) -> ResumeSessionConfig {
+) -> ResumeSessionOptions {
     match registry {
-        Some(registry) => config
-            .with_providers(registry.providers().to_vec())
-            .with_models(registry.models().to_vec()),
+        Some(registry) => config.with_inference(|inference| {
+            inference
+                .with_providers(registry.providers().to_vec())
+                .with_models(registry.models().to_vec())
+        }),
         None => config,
     }
 }
@@ -386,8 +390,13 @@ pub(crate) mod offline {
     pub(crate) async fn runtime() -> (AppRuntime, tokio::task::JoinHandle<()>) {
         let (client_stream, server_stream) = tokio::io::duplex(64 * 1024);
         let (reader, writer) = tokio::io::split(client_stream);
-        let client = github_copilot_sdk::Client::from_streams(reader, writer, ".".into())
-            .expect("offline client");
+        let client = copilot_sdk::Client::from_streams(
+            copilot_sdk::ClientMode::CodingAgent,
+            reader,
+            writer,
+            ".".into(),
+        )
+        .expect("offline client");
         let server = tokio::spawn(async move {
             let (reader, mut writer) = tokio::io::split(server_stream);
             let mut reader = tokio::io::BufReader::new(reader);
@@ -463,7 +472,7 @@ pub(crate) mod offline {
 #[cfg(test)]
 mod tests {
     use clap::Parser;
-    use github_copilot_sdk::types::{Model, ResumeSessionConfig, SessionId};
+    use copilot_sdk::types::{Model, ResumeSessionOptions, SessionId};
 
     use super::{
         apply_active_model_options, apply_documented_openai_model_metadata,
@@ -496,9 +505,9 @@ mod tests {
             &config,
         );
 
-        assert_ne!(options.use_logged_in_user, Some(false));
+        assert_ne!(options.github.use_logged_in_user, Some(false));
         assert!(
-            options.on_list_models.is_none(),
+            options.models.on_list_models.is_none(),
             "Copilot's hosted model discovery must not be replaced by the local-only catalog"
         );
     }
@@ -517,13 +526,13 @@ mod tests {
             &config,
         );
 
-        assert_eq!(options.use_logged_in_user, Some(false));
-        assert!(options.on_list_models.is_some());
+        assert_eq!(options.github.use_logged_in_user, Some(false));
+        assert!(options.models.on_list_models.is_some());
     }
 
     #[test]
     fn resume_configuration_restores_active_model_options() {
-        let mut config = ResumeSessionConfig::new(SessionId::from("session-1"));
+        let mut config = ResumeSessionOptions::new(SessionId::from("session-1"));
         let options = ActiveModelOptions {
             model: Some("gpt-5".to_string()),
             reasoning_effort: Some("high".to_string()),
@@ -533,8 +542,11 @@ mod tests {
         apply_active_model_options(&mut config, &options);
 
         assert_eq!(config.model.as_deref(), Some("gpt-5"));
-        assert_eq!(config.reasoning_effort.as_deref(), Some("high"));
-        assert_eq!(config.context_tier.as_deref(), Some("long_context"));
+        assert_eq!(config.inference.reasoning_effort.as_deref(), Some("high"));
+        assert_eq!(
+            config.inference.context_tier.as_deref(),
+            Some("long_context")
+        );
     }
 
     #[test]
@@ -583,7 +595,7 @@ mod tests {
         );
         assert_eq!(
             message.mode,
-            Some(github_copilot_sdk::types::DeliveryMode::Immediate)
+            Some(copilot_sdk::types::DeliveryMode::Immediate)
         );
     }
 
@@ -592,25 +604,28 @@ mod tests {
         let settings = ProviderSettings::default_for("http://localhost:11434/v1").unwrap();
         let registry = ProviderRegistry::from_model_ids(&settings, ["qwen:7b"]).unwrap();
         let config = apply_provider_registry(
-            ResumeSessionConfig::new(SessionId::from("session-1")),
+            ResumeSessionOptions::new(SessionId::from("session-1")),
             Some(&registry),
         );
 
-        assert_eq!(config.providers.as_ref().map(Vec::len), Some(1));
-        assert_eq!(config.models.as_ref().map(Vec::len), Some(1));
-        assert_eq!(config.models.as_ref().unwrap()[0].provider, "local");
-        assert_eq!(config.models.as_ref().unwrap()[0].id, "qwen:7b");
+        assert_eq!(config.inference.providers.as_ref().map(Vec::len), Some(1));
+        assert_eq!(config.inference.models.as_ref().map(Vec::len), Some(1));
+        assert_eq!(
+            config.inference.models.as_ref().unwrap()[0].provider,
+            "local"
+        );
+        assert_eq!(config.inference.models.as_ref().unwrap()[0].id, "qwen:7b");
     }
 
     #[test]
     fn resume_configuration_serializes_the_active_toolset_explicitly() {
         let config = apply_toolset(
-            ResumeSessionConfig::new(SessionId::from("session-1")),
+            ResumeSessionOptions::new(SessionId::from("session-1")),
             Toolset::empty(),
         );
 
-        assert_eq!(config.available_tools, Some(Vec::new()));
-        assert_eq!(config.excluded_tools.as_ref().map(Vec::len), Some(2));
+        assert_eq!(config.tools.available_tools, Some(Vec::new()));
+        assert_eq!(config.tools.excluded_tools.as_ref().map(Vec::len), Some(2));
     }
 
     #[test]
@@ -635,7 +650,7 @@ mod tests {
 
     #[test]
     fn restored_model_prefers_usage_metrics_then_model_change_history() {
-        let history = vec![github_copilot_sdk::types::SessionEvent {
+        let history = vec![copilot_sdk::types::SessionEvent {
             id: "event-1".to_string(),
             timestamp: "2026-08-31T12:00:00Z".to_string(),
             parent_id: None,
@@ -679,12 +694,12 @@ mod tests {
 
     #[test]
     fn resume_configuration_can_omit_model_overrides_for_historical_bootstrap() {
-        let mut config = ResumeSessionConfig::new(SessionId::from("session-1"));
+        let mut config = ResumeSessionOptions::new(SessionId::from("session-1"));
         apply_optional_active_model_options(&mut config, None);
 
         assert!(config.model.is_none());
-        assert!(config.reasoning_effort.is_none());
-        assert!(config.context_tier.is_none());
+        assert!(config.inference.reasoning_effort.is_none());
+        assert!(config.inference.context_tier.is_none());
     }
 
     #[test]
@@ -991,30 +1006,34 @@ mod tests {
         let mut session =
             app_config.session_config_with_registry_and_toolset(Some(&registry), toolset);
         session.model = options.model.clone();
-        session.reasoning_effort = options.reasoning_effort.clone();
+        session.inference.reasoning_effort = options.reasoning_effort.clone();
         assert_eq!(
-            session.providers.as_ref().unwrap()[0].wire_api.as_deref(),
+            session.inference.providers.as_ref().unwrap()[0]
+                .wire_api
+                .as_deref(),
             Some("responses")
         );
         assert_eq!(session.model.as_deref(), Some("OpenAI/gpt-test"));
-        assert_eq!(session.reasoning_effort.as_deref(), Some("high"));
-        assert!(!session.available_tools.as_ref().unwrap().is_empty());
+        assert_eq!(session.inference.reasoning_effort.as_deref(), Some("high"));
+        assert!(!session.tools.available_tools.as_ref().unwrap().is_empty());
 
         let mut resumed = apply_toolset(
             apply_provider_registry(
-                ResumeSessionConfig::new(SessionId::from("session-1")),
+                ResumeSessionOptions::new(SessionId::from("session-1")),
                 Some(&registry),
             ),
             toolset,
         );
         apply_active_model_options(&mut resumed, &options);
         assert_eq!(
-            resumed.providers.as_ref().unwrap()[0].wire_api.as_deref(),
+            resumed.inference.providers.as_ref().unwrap()[0]
+                .wire_api
+                .as_deref(),
             Some("responses")
         );
         assert_eq!(resumed.model.as_deref(), Some("OpenAI/gpt-test"));
-        assert_eq!(resumed.reasoning_effort.as_deref(), Some("high"));
-        assert!(!resumed.available_tools.as_ref().unwrap().is_empty());
+        assert_eq!(resumed.inference.reasoning_effort.as_deref(), Some("high"));
+        assert!(!resumed.tools.available_tools.as_ref().unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -1114,7 +1133,7 @@ mod tests {
     // -- persistence wiring (spec §5, ticket 5) --------------------------------------------------
     //
     // `AppRuntime::switch_model` and `persist_config()` themselves can't be unit-tested directly:
-    // building an `AppRuntime` requires a live `github_copilot_sdk::Client`/session, which nothing
+    // building an `AppRuntime` requires a live `copilot_sdk::Client`/session, which nothing
     // in this test module stands up. The logic that actually decides *what* gets persisted is
     // factored out into the plain functions below instead (`provider_owning_model`,
     // `apply_model_switch_to_config`), which are exercised here together with
@@ -1242,9 +1261,9 @@ mod tests {
     // -- reading remembered defaults back at startup (bugfix: nothing previously consulted what
     // ticket 5's `apply_model_switch_to_config`/`persist_model_switch` write) ------------------
 
-    fn sample_model(id: &str) -> github_copilot_sdk::types::Model {
-        github_copilot_sdk::types::Model {
-            capabilities: github_copilot_sdk::types::ModelCapabilities::default(),
+    fn sample_model(id: &str) -> copilot_sdk::types::Model {
+        copilot_sdk::types::Model {
+            capabilities: copilot_sdk::types::ModelCapabilities::default(),
             id: id.to_string(),
             name: id.to_string(),
             supported_reasoning_efforts: Some(vec!["low".to_string(), "high".to_string()]),
@@ -1980,12 +1999,14 @@ impl AppRuntime {
                 self.provider_registry.as_ref(),
                 toolset,
             )
-            .with_permission_handler(self.permission_handler.clone());
+            .with_permissions(|permissions| {
+                permissions.with_on_request(self.permission_handler.clone())
+            });
         let mut config = with_claude_extras!(config, &self.extras());
         skill_selection.apply_session_config(&self.skill_catalog, &mut config);
         config.model = model_options.model.clone();
-        config.reasoning_effort = model_options.reasoning_effort.clone();
-        config.context_tier = model_options.context_tier.clone();
+        config.inference.reasoning_effort = model_options.reasoning_effort.clone();
+        config.inference.context_tier = model_options.context_tier.clone();
 
         let candidate = self.client.create_session(config).await?;
         let candidate_start_time = match self.client.get_session_metadata(candidate.id()).await {
@@ -2113,7 +2134,7 @@ impl AppRuntime {
     /// MCP servers from Claude config files and `--mcp-config`.
     pub fn mcp_servers(
         &self,
-    ) -> github_copilot_sdk::IndexMap<String, github_copilot_sdk::types::McpServerConfig> {
+    ) -> copilot_sdk::IndexMap<String, copilot_sdk::types::McpServerConfig> {
         self.extras().mcp_servers()
     }
 
@@ -2125,7 +2146,7 @@ impl AppRuntime {
             .await
             .map_err(|e| e.to_string())?;
         let auth_info = current.auth_info.ok_or("not signed in")?;
-        let request = github_copilot_sdk::rpc::AccountLogoutRequest {
+        let request = copilot_sdk::rpc::AccountLogoutRequest {
             auth_info: Some(auth_info),
             ..Default::default()
         };
@@ -2139,7 +2160,7 @@ impl AppRuntime {
 
     /// Whether the Copilot runtime's folder-trust store trusts the project directory.
     pub async fn folder_trusted(&self) -> bool {
-        let params = github_copilot_sdk::rpc::FolderTrustCheckParams {
+        let params = copilot_sdk::rpc::FolderTrustCheckParams {
             path: self.working_directory.to_string_lossy().into_owned(),
         };
         self.session
@@ -2152,7 +2173,7 @@ impl AppRuntime {
     }
 
     pub async fn trust_folder(&self) -> Result<(), SdkError> {
-        let params = github_copilot_sdk::rpc::FolderTrustAddParams {
+        let params = copilot_sdk::rpc::FolderTrustAddParams {
             path: self.working_directory.to_string_lossy().into_owned(),
         };
         self.session
@@ -2166,7 +2187,7 @@ impl AppRuntime {
 
     /// Text of the latest top-level assistant message (`/copy`).
     pub async fn last_response(&self) -> Option<String> {
-        use github_copilot_sdk::session_events::AssistantMessageData;
+        use copilot_sdk::session_events::AssistantMessageData;
         let events = self.session.get_events().await.ok()?;
         events.iter().rev().find_map(|event| {
             (event.event_type == "assistant.message" && event.agent_id.is_none())
@@ -2227,7 +2248,7 @@ impl AppRuntime {
 
     /// `/export`: writes the conversation's user and assistant messages as Markdown.
     pub async fn export(&self, path: &Path) -> Result<PathBuf, String> {
-        use github_copilot_sdk::session_events::{AssistantMessageData, UserMessageData};
+        use copilot_sdk::session_events::{AssistantMessageData, UserMessageData};
         let events = self.session.get_events().await.map_err(|e| e.to_string())?;
         let mut text = String::new();
         for event in events.iter().filter(|event| event.agent_id.is_none()) {
@@ -2259,7 +2280,7 @@ impl AppRuntime {
 
     /// Switches the runtime's plan mode (read-only planning) on or off.
     pub async fn set_plan_mode(&self, on: bool) -> Result<(), SdkError> {
-        use github_copilot_sdk::session_events::SessionMode;
+        use copilot_sdk::session_events::SessionMode;
         let mode = if on {
             SessionMode::Plan
         } else {
@@ -2268,7 +2289,7 @@ impl AppRuntime {
         self.session
             .rpc()
             .mode()
-            .set(github_copilot_sdk::rpc::ModeSetRequest {
+            .set(copilot_sdk::rpc::ModeSetRequest {
                 mode,
                 ..Default::default()
             })
@@ -2278,7 +2299,7 @@ impl AppRuntime {
 
     /// Most recently modified earlier session in this working directory (`--continue`).
     pub async fn latest_session_id(&self) -> Result<Option<SessionId>, SdkError> {
-        let filter = github_copilot_sdk::types::SessionListFilter {
+        let filter = copilot_sdk::types::SessionListFilter {
             working_directory: Some(self.working_directory.to_string_lossy().into_owned()),
             ..Default::default()
         };
@@ -2330,7 +2351,7 @@ impl AppRuntime {
         toolset: Toolset,
         model_options: Option<&ActiveModelOptions>,
         skill_selection: &SkillSelection,
-    ) -> Result<(github_copilot_sdk::session::Session, Option<String>), ResumeError> {
+    ) -> Result<(copilot_sdk::session::Session, Option<String>), ResumeError> {
         let resumed = client
             .resume_session(self.resume_config(
                 expected.session_id.clone(),
@@ -2369,7 +2390,7 @@ impl AppRuntime {
         toolset: Toolset,
         model_options: Option<&ActiveModelOptions>,
         skill_selection: &SkillSelection,
-    ) -> ResumeSessionConfig {
+    ) -> ResumeSessionOptions {
         let mut config = self.base_resume_config(session_id, toolset, skill_selection);
         apply_optional_active_model_options(&mut config, model_options);
         config
@@ -2380,12 +2401,14 @@ impl AppRuntime {
         session_id: SessionId,
         toolset: Toolset,
         skill_selection: &SkillSelection,
-    ) -> ResumeSessionConfig {
-        let config = ResumeSessionConfig::new(session_id)
+    ) -> ResumeSessionOptions {
+        let config = ResumeSessionOptions::new(session_id)
             .with_client_name("picopilot")
-            .with_streaming(true)
+            .with_events(|events| events.with_streaming(true))
             .with_working_directory(self.working_directory.clone())
-            .with_permission_handler(self.permission_handler.clone())
+            .with_permissions(|permissions| {
+                permissions.with_on_request(self.permission_handler.clone())
+            })
             .with_system_message(crate::config::system_message_config_with(
                 self.startup_config.append_system_prompt.as_deref(),
             ))
@@ -2662,8 +2685,8 @@ async fn discover_provider_registry(
 struct EmptyModelCatalog;
 
 #[async_trait::async_trait]
-impl github_copilot_sdk::ListModelsHandler for EmptyModelCatalog {
-    async fn list_models(&self) -> github_copilot_sdk::Result<Vec<Model>> {
+impl copilot_sdk::ListModelsHandler for EmptyModelCatalog {
+    async fn list_models(&self) -> copilot_sdk::Result<Vec<Model>> {
         Ok(Vec::new())
     }
 }
@@ -2683,8 +2706,8 @@ fn client_options_for(
         options
     } else {
         options
-            .with_use_logged_in_user(false)
-            .with_list_models_handler(EmptyModelCatalog)
+            .with_github(|github| github.with_use_logged_in_user(false))
+            .with_models(|models| models.with_list_models_handler(EmptyModelCatalog))
     }
 }
 
@@ -2746,7 +2769,7 @@ async fn connect_inner(
             provider_registry.as_ref(),
             active_toolset,
         )
-        .with_permission_handler(permission_handler.clone());
+        .with_permissions(|permissions| permissions.with_on_request(permission_handler.clone()));
     let claude_hooks = crate::claude_hooks::for_project(&working_directory);
     let (runtime_compaction_threshold, compact_at) = crate::claude_hooks::compaction_plan(
         claude_hooks.as_deref(),
@@ -2764,8 +2787,8 @@ async fn connect_inner(
     let mut session_config = with_claude_extras!(session_config, &extras);
     active_skill_selection.apply_session_config(&skill_catalog, &mut session_config);
     session_config.model = active_model_options.model.clone();
-    session_config.reasoning_effort = active_model_options.reasoning_effort.clone();
-    session_config.context_tier = active_model_options.context_tier.clone();
+    session_config.inference.reasoning_effort = active_model_options.reasoning_effort.clone();
+    session_config.inference.context_tier = active_model_options.context_tier.clone();
     let session = client
         .create_session(session_config)
         .await
@@ -2834,9 +2857,7 @@ struct ClaudeExtras {
 }
 
 impl ClaudeExtras {
-    fn mcp_servers(
-        &self,
-    ) -> github_copilot_sdk::IndexMap<String, github_copilot_sdk::types::McpServerConfig> {
+    fn mcp_servers(&self) -> copilot_sdk::IndexMap<String, copilot_sdk::types::McpServerConfig> {
         crate::settings::mcp_servers(
             &self.working_directory,
             crate::settings::home_dir().as_deref(),
@@ -2845,38 +2866,41 @@ impl ClaudeExtras {
     }
 }
 
-/// Applies [`ClaudeExtras`] to a `SessionConfig` or `ResumeSessionConfig` (same builders).
+/// Applies [`ClaudeExtras`] to a `CreateSessionOptions` or `ResumeSessionOptions` (same builders).
 macro_rules! with_claude_extras {
     ($config:expr, $extras:expr) => {{
         let extras: &ClaudeExtras = $extras;
         let mut config = $config;
         if let Some(threshold) = extras.runtime_compaction_threshold {
-            config.infinite_sessions = Some(
-                github_copilot_sdk::types::InfiniteSessionConfig::new()
+            config.state.infinite_sessions = Some(
+                copilot_sdk::types::InfiniteSessionConfig::new()
                     .with_background_compaction_threshold(threshold),
             );
         }
         // Claude hooks run through picopilot so Claude's output rules apply; the runtime's
         // own file-hook discovery would otherwise run them a second time.
         if let Some(hooks) = extras.hooks.clone() {
-            config = config
-                .with_hooks(hooks)
-                .with_enable_file_hooks(false)
-                .with_hook_directories(crate::claude_hooks::native_hook_directories(
-                    &extras.working_directory,
-                ));
+            config = config.with_hooks(|options| {
+                options
+                    .with_handlers(hooks)
+                    .with_enable_repository_hooks(false)
+                    .with_directories(crate::claude_hooks::native_hook_directories(
+                        &extras.working_directory,
+                    ))
+            });
         }
         let directories = crate::permissions::extra_roots();
         if !directories.is_empty() {
-            config.additional_directories = Some(directories);
+            config.filesystem.additional_directories = Some(directories);
         }
         let mcp_servers = extras.mcp_servers();
         if !mcp_servers.is_empty() {
             config
+                .tools
                 .available_tools
                 .get_or_insert_with(Vec::new)
                 .extend(crate::settings::mcp_tool_patterns(&mcp_servers));
-            config = config.with_mcp_servers(mcp_servers);
+            config = config.with_mcp(|mcp| mcp.with_servers(mcp_servers));
         }
         config
     }};
@@ -2886,7 +2910,7 @@ use with_claude_extras;
 /// Builds the message for a prompt, attaching each `@path` mention (Claude's file references)
 /// that names an existing file or directory under `working_directory`.
 pub fn prompt_message(prompt: String, working_directory: &Path) -> MessageOptions {
-    use github_copilot_sdk::types::Attachment;
+    use copilot_sdk::types::Attachment;
     let attachments: Vec<Attachment> = prompt
         .split_whitespace()
         .filter_map(|word| word.strip_prefix('@'))
@@ -2926,10 +2950,8 @@ fn inline_file(
     path: PathBuf,
     display_name: Option<String>,
     content: &str,
-) -> github_copilot_sdk::types::Attachment {
-    use github_copilot_sdk::types::{
-        Attachment, AttachmentSelectionPosition, AttachmentSelectionRange,
-    };
+) -> copilot_sdk::types::Attachment {
+    use copilot_sdk::types::{Attachment, AttachmentSelectionPosition, AttachmentSelectionRange};
     let lines: Vec<&str> = content.lines().take(MENTION_LINE_LIMIT).collect();
     let end = AttachmentSelectionPosition {
         line: lines.len().saturating_sub(1) as u32,
@@ -2962,7 +2984,7 @@ mod mention_tests {
         assert_eq!(attachments.len(), 2);
         assert!(matches!(
             &attachments[0],
-            github_copilot_sdk::types::Attachment::Selection { text, .. } if text.contains("[package]")
+            copilot_sdk::types::Attachment::Selection { text, .. } if text.contains("[package]")
         ));
     }
 }

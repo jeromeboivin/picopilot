@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use github_copilot_sdk::types::{Model, SessionId, SessionMetadata};
+use copilot_sdk::types::{Model, SessionId, SessionMetadata};
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Style};

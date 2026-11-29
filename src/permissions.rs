@@ -4,10 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use github_copilot_sdk::handler::{PermissionHandler, PermissionResult};
-use github_copilot_sdk::types::{
-    PermissionRequestData, PermissionRequestKind, RequestId, SessionId,
-};
+use copilot_sdk::handler::{PermissionHandler, PermissionResult};
+use copilot_sdk::types::{PermissionRequestData, PermissionRequestKind, RequestId, SessionId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
@@ -638,10 +636,8 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
 
-    use github_copilot_sdk::handler::{PermissionHandler, PermissionResult};
-    use github_copilot_sdk::types::{
-        PermissionRequestData, PermissionRequestKind, RequestId, SessionId,
-    };
+    use copilot_sdk::handler::{PermissionHandler, PermissionResult};
+    use copilot_sdk::types::{PermissionRequestData, PermissionRequestKind, RequestId, SessionId};
     use serde_json::json;
     use tokio::sync::mpsc;
 

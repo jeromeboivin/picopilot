@@ -537,12 +537,11 @@ fn context_missing_live_and_invalid_token_events_never_invent_live_usage() {
     let mut app = App::new(None);
     app.dismiss_startup_surface();
     open_context(&mut app, true);
-    let valid: github_copilot_sdk::types::SessionEvent =
-        serde_json::from_value(serde_json::json!({
-            "id": "valid-usage", "timestamp": "2026-10-05T12:00:00Z", "type": "session.usage_info",
-            "data": {"currentTokens": 50000, "tokenLimit": 200000, "messagesLength": 0}
-        }))
-        .unwrap();
+    let valid: copilot_sdk::types::SessionEvent = serde_json::from_value(serde_json::json!({
+        "id": "valid-usage", "timestamp": "2026-10-05T12:00:00Z", "type": "session.usage_info",
+        "data": {"currentTokens": 50000, "tokenLimit": 200000, "messagesLength": 0}
+    }))
+    .unwrap();
     app.apply(picopilot::events::event_update(&valid).expect("valid SDK usage event"));
     assert!(terminal_text(&draw_startup(&app, 120, 60)).contains("50,000/200,000"));
     app.set_session_id("decode-test");
@@ -551,7 +550,7 @@ fn context_missing_live_and_invalid_token_events_never_invent_live_usage() {
         serde_json::json!("NaN"),
         serde_json::json!(1.5),
     ] {
-        let event: github_copilot_sdk::types::SessionEvent = serde_json::from_value(serde_json::json!({
+        let event: copilot_sdk::types::SessionEvent = serde_json::from_value(serde_json::json!({
             "id": "invalid-usage", "timestamp": "2026-10-05T12:00:00Z", "type": "session.usage_info",
             "data": {"currentTokens": value, "tokenLimit": 200000, "messagesLength": 0}
         })).unwrap();
@@ -1317,7 +1316,7 @@ fn footer_constrained_models_and_sessions_keep_selected_controls() {
     picopilot::tui::handle_key(&mut app, KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
     app.set_models(
         (0..8)
-            .map(|index| github_copilot_sdk::types::Model {
+            .map(|index| copilot_sdk::types::Model {
                 id: format!("model-{index}"),
                 name: format!("Model {index}"),
                 ..Default::default()
@@ -1334,8 +1333,8 @@ fn footer_constrained_models_and_sessions_keep_selected_controls() {
         .iter()
         .any(|row| row.contains('❯') && row.contains("Model 6")));
     assert!(terminal_text(&terminal).contains("Left/Right"));
-    app.set_sessions(vec![github_copilot_sdk::types::SessionMetadata {
-        session_id: github_copilot_sdk::types::SessionId::from("saved"),
+    app.set_sessions(vec![copilot_sdk::types::SessionMetadata {
+        session_id: copilot_sdk::types::SessionId::from("saved"),
         summary: Some("Saved conversation".into()),
         start_time: "2026-10-05T12:00:00Z".into(),
         modified_time: "2026-10-05T12:00:00Z".into(),
@@ -1789,7 +1788,7 @@ fn typing_slash_dismisses_startup_surface_while_showing_command_completion() {
 #[test]
 fn model_picker_shows_the_reasoning_effort_selected_with_left_arrow() {
     let mut app = App::new(None);
-    app.set_models(vec![github_copilot_sdk::types::Model {
+    app.set_models(vec![copilot_sdk::types::Model {
         id: "gpt-5".to_string(),
         name: "GPT-5".to_string(),
         supported_context_tiers: Some(vec!["default".to_string()]),
@@ -1979,7 +1978,7 @@ fn startup_surface_uses_display_model_label_active_counts_and_measured_layouts()
         Some("gpt-5".to_string()),
         std::path::Path::new("/workspace/picopilot"),
     );
-    app.preload_models(vec![github_copilot_sdk::types::Model {
+    app.preload_models(vec![copilot_sdk::types::Model {
         id: "gpt-5".to_string(),
         name: "GPT-5 for Teams".to_string(),
         ..Default::default()
@@ -2018,7 +2017,7 @@ fn startup_surface_shows_all_available_metadata_in_canonical_order() {
         Some("gpt-5".to_string()),
         std::path::Path::new("/workspace/picopilot"),
     );
-    app.preload_models(vec![github_copilot_sdk::types::Model {
+    app.preload_models(vec![copilot_sdk::types::Model {
         id: "gpt-5".to_string(),
         name: "GPT-5 for Teams".to_string(),
         ..Default::default()
@@ -4121,7 +4120,7 @@ fn resuming_a_session_resets_screen_metadata_and_renders_history() {
     app.add_user_message("before resume".to_string());
     apply_pending_changes(&mut app, &mut screen, &mut terminal);
 
-    app.replace_history(&[github_copilot_sdk::types::SessionEvent {
+    app.replace_history(&[copilot_sdk::types::SessionEvent {
         id: "event-user".to_string(),
         timestamp: "2026-09-05T12:00:00Z".to_string(),
         parent_id: None,

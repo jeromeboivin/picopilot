@@ -9,7 +9,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use github_copilot_sdk::hooks::{
+use copilot_sdk::hooks::{
     AgentStopInput, AgentStopOutput, HookContext, PostToolUseInput, PostToolUseOutput,
     PreToolUseInput, PreToolUseOutput, SessionEndInput, SessionEndOutput, SessionHooks,
     SessionStartInput, SessionStartOutput, SubagentStopInput, SubagentStopOutput,
@@ -479,8 +479,8 @@ pub fn compaction_plan(
 }
 
 /// True for a `session.compaction_start` the runtime began on its own (not `/compact`).
-fn is_auto_compaction(event: &github_copilot_sdk::types::SessionEvent) -> bool {
-    use github_copilot_sdk::session_events::{CompactionTrigger, SessionCompactionStartData};
+fn is_auto_compaction(event: &copilot_sdk::types::SessionEvent) -> bool {
+    use copilot_sdk::session_events::{CompactionTrigger, SessionCompactionStartData};
     event.event_type == "session.compaction_start"
         && event
             .typed_data::<SessionCompactionStartData>()
@@ -493,7 +493,7 @@ fn is_auto_compaction(event: &github_copilot_sdk::types::SessionEvent) -> bool {
 pub fn on_session_event(
     hooks: &Option<std::sync::Arc<ClaudeHooks>>,
     session_id: &str,
-    event: &github_copilot_sdk::types::SessionEvent,
+    event: &copilot_sdk::types::SessionEvent,
 ) {
     if let (Some(hooks), true) = (hooks.clone(), is_auto_compaction(event)) {
         let session_id = session_id.to_string();
@@ -578,7 +578,7 @@ mod tests {
 
     #[test]
     fn only_runtime_initiated_compaction_is_auto() {
-        let event = |trigger: Value| github_copilot_sdk::types::SessionEvent {
+        let event = |trigger: Value| copilot_sdk::types::SessionEvent {
             id: "e".into(),
             timestamp: "2026-11-29T00:00:00Z".into(),
             parent_id: None,

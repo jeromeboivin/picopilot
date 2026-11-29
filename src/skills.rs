@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
-use github_copilot_sdk::types::{ResumeSessionConfig, SessionConfig};
+use copilot_sdk::types::{CreateSessionOptions, ResumeSessionOptions};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -223,16 +223,16 @@ impl SkillSelection {
         self.selected.clear();
     }
 
-    pub fn apply_session_config(&self, catalog: &SkillCatalog, config: &mut SessionConfig) {
-        config.enable_skills = Some(!self.is_empty());
-        config.skill_directories = Some(catalog.skill_directories());
-        config.disabled_skills = Some(disabled_skill_names(catalog, self));
+    pub fn apply_session_config(&self, catalog: &SkillCatalog, config: &mut CreateSessionOptions) {
+        config.skills.enabled = Some(!self.is_empty());
+        config.skills.directories = Some(catalog.skill_directories());
+        config.skills.disabled_skills = Some(disabled_skill_names(catalog, self));
     }
 
-    pub fn apply_resume_config(&self, catalog: &SkillCatalog, config: &mut ResumeSessionConfig) {
-        config.enable_skills = Some(!self.is_empty());
-        config.skill_directories = Some(catalog.skill_directories());
-        config.disabled_skills = Some(disabled_skill_names(catalog, self));
+    pub fn apply_resume_config(&self, catalog: &SkillCatalog, config: &mut ResumeSessionOptions) {
+        config.skills.enabled = Some(!self.is_empty());
+        config.skills.directories = Some(catalog.skill_directories());
+        config.skills.disabled_skills = Some(disabled_skill_names(catalog, self));
     }
 }
 
@@ -589,7 +589,7 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
 
-    use github_copilot_sdk::types::{ResumeSessionConfig, SessionConfig, SessionId};
+    use copilot_sdk::types::{CreateSessionOptions, ResumeSessionOptions, SessionId};
 
     use super::{
         extract_frontmatter, merge_vscode_skill_locations, parse_skill, standard_roots,
@@ -838,29 +838,32 @@ mod tests {
             diagnostics: Vec::new(),
         };
         let selection = SkillSelection::from_names(&catalog, ["selected"]);
-        let mut session = SessionConfig::default();
+        let mut session = CreateSessionOptions::default();
         selection.apply_session_config(&catalog, &mut session);
-        assert_eq!(session.enable_skills, Some(true));
-        assert_eq!(session.skill_directories, Some(catalog.skill_directories()));
+        assert_eq!(session.skills.enabled, Some(true));
         assert_eq!(
-            session.disabled_skills,
+            session.skills.directories,
+            Some(catalog.skill_directories())
+        );
+        assert_eq!(
+            session.skills.disabled_skills,
             Some(vec!["not-selected".to_string()])
         );
 
-        let mut resume = ResumeSessionConfig::new(SessionId::from("session-1"));
+        let mut resume = ResumeSessionOptions::new(SessionId::from("session-1"));
         selection.apply_resume_config(&catalog, &mut resume);
-        assert_eq!(resume.enable_skills, Some(true));
-        assert_eq!(resume.skill_directories, Some(catalog.skill_directories()));
+        assert_eq!(resume.skills.enabled, Some(true));
+        assert_eq!(resume.skills.directories, Some(catalog.skill_directories()));
         assert_eq!(
-            resume.disabled_skills,
+            resume.skills.disabled_skills,
             Some(vec!["not-selected".to_string()])
         );
 
-        let mut empty_session = SessionConfig::default();
+        let mut empty_session = CreateSessionOptions::default();
         SkillSelection::none().apply_session_config(&catalog, &mut empty_session);
-        assert_eq!(empty_session.enable_skills, Some(false));
+        assert_eq!(empty_session.skills.enabled, Some(false));
         assert_eq!(
-            empty_session.disabled_skills,
+            empty_session.skills.disabled_skills,
             Some(vec!["not-selected".to_string(), "selected".to_string(),])
         );
     }

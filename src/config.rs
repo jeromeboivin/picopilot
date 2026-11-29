@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-use github_copilot_sdk::types::{Model, SessionConfig, SystemMessageConfig};
-use github_copilot_sdk::ClientOptions;
+use copilot_sdk::types::{CreateSessionOptions, Model, SystemMessageConfig};
+use copilot_sdk::{ClientMode, ClientOptions, RuntimeConnection, SpawnedProcessOptions};
 
 use crate::provider::ProviderRegistry;
 use crate::toolset::{Toolset, CANONICAL_TOOLS, EXCLUDED_TOOLS};
@@ -194,21 +194,23 @@ impl AppConfig {
     }
 
     pub fn client_options_in(&self, working_directory: &Path) -> ClientOptions {
-        let options = ClientOptions::new().with_cwd(working_directory);
-        match installed_copilot_cli() {
-            Some(program) => options.with_program(program),
-            None => options,
-        }
+        let process = SpawnedProcessOptions::new().with_working_directory(working_directory);
+        let process = match installed_copilot_cli() {
+            Some(program) => process.with_program(program),
+            None => process,
+        };
+        ClientOptions::new(ClientMode::CodingAgent)
+            .with_runtime(RuntimeConnection::for_spawned_stdio(process))
     }
 
-    pub fn session_config(&self) -> SessionConfig {
+    pub fn session_config(&self) -> CreateSessionOptions {
         self.session_config_with_registry(None)
     }
 
     pub fn session_config_with_registry(
         &self,
         registry: Option<&ProviderRegistry>,
-    ) -> SessionConfig {
+    ) -> CreateSessionOptions {
         self.session_config_with_registry_and_toolset(registry, Toolset::all())
     }
 
@@ -216,25 +218,30 @@ impl AppConfig {
         &self,
         registry: Option<&ProviderRegistry>,
         toolset: Toolset,
-    ) -> SessionConfig {
-        let mut session = SessionConfig::default()
+    ) -> CreateSessionOptions {
+        let mut session = CreateSessionOptions::default()
             .with_client_name("picopilot")
-            .with_streaming(true)
-            .with_available_tools(toolset.available_tools())
-            .with_excluded_tools(EXCLUDED_TOOLS.iter().copied())
+            .with_events(|events| events.with_streaming(true))
+            .with_tools(|tools| {
+                tools
+                    .with_available_tools(toolset.available_tools())
+                    .with_excluded_tools(EXCLUDED_TOOLS.iter().copied())
+            })
             .with_system_message(system_message_config_with(
                 self.append_system_prompt.as_deref(),
             ));
         crate::agents::configure_session(&mut session);
         if let Some(registry) = registry {
-            session = session
-                .with_providers(registry.providers().to_vec())
-                .with_models(registry.models().to_vec());
+            session = session.with_inference(|inference| {
+                inference
+                    .with_providers(registry.providers().to_vec())
+                    .with_models(registry.models().to_vec())
+            });
         }
         session
     }
 
-    pub fn session_config_in(&self, working_directory: impl Into<PathBuf>) -> SessionConfig {
+    pub fn session_config_in(&self, working_directory: impl Into<PathBuf>) -> CreateSessionOptions {
         self.session_config_in_with_registry(working_directory, None)
     }
 
@@ -242,7 +249,7 @@ impl AppConfig {
         &self,
         working_directory: impl Into<PathBuf>,
         registry: Option<&ProviderRegistry>,
-    ) -> SessionConfig {
+    ) -> CreateSessionOptions {
         self.session_config_in_with_registry_and_toolset(
             working_directory,
             registry,
@@ -255,7 +262,7 @@ impl AppConfig {
         working_directory: impl Into<PathBuf>,
         registry: Option<&ProviderRegistry>,
         toolset: Toolset,
-    ) -> SessionConfig {
+    ) -> CreateSessionOptions {
         let mut session = self.session_config_with_registry_and_toolset(registry, toolset);
         session.working_directory = Some(working_directory.into());
         session
@@ -394,7 +401,7 @@ mod tests {
 
         let session = config.session_config();
 
-        assert_eq!(session.streaming, Some(true));
+        assert_eq!(session.events.streaming, Some(true));
         assert_eq!(session.enable_config_discovery, Some(true));
         let shell_tool = if cfg!(windows) { "powershell" } else { "bash" };
         let list_tool = if cfg!(windows) {
@@ -418,7 +425,7 @@ mod tests {
             "write_bash"
         };
         assert_eq!(
-            session.available_tools,
+            session.tools.available_tools,
             Some(
                 [
                     shell_tool,
@@ -445,7 +452,7 @@ mod tests {
             )
         );
         assert_eq!(
-            session.excluded_tools,
+            session.tools.excluded_tools,
             Some(
                 ["web_fetch", "web_search"]
                     .into_iter()
@@ -483,7 +490,7 @@ mod tests {
         let shell_only =
             config.session_config_with_registry_and_toolset(None, Toolset::shell_only());
         assert_eq!(
-            shell_only.available_tools,
+            shell_only.tools.available_tools,
             Some(vec![if cfg!(windows) {
                 "powershell".to_string()
             } else {
@@ -492,7 +499,7 @@ mod tests {
         );
 
         let empty = config.session_config_with_registry_and_toolset(None, Toolset::empty());
-        assert_eq!(empty.available_tools, Some(Vec::new()));
+        assert_eq!(empty.tools.available_tools, Some(Vec::new()));
     }
 
     #[test]
@@ -512,7 +519,11 @@ mod tests {
         let client_options = config.client_options_in(working_directory);
         let session_config = config.session_config_in(working_directory);
 
-        assert_eq!(client_options.working_directory, working_directory);
+        let Some(copilot_sdk::RuntimeConnection::SpawnedStdio(process)) = &client_options.runtime
+        else {
+            panic!("picopilot spawns the Copilot CLI over stdio");
+        };
+        assert_eq!(process.working_directory, working_directory);
         assert_eq!(
             session_config.working_directory.as_deref(),
             Some(working_directory)
@@ -529,9 +540,9 @@ mod tests {
 
         let session = config.session_config_with_registry(Some(&registry));
 
-        assert_eq!(session.providers.as_ref().map(Vec::len), Some(1));
-        assert_eq!(session.models.as_ref().map(Vec::len), Some(1));
-        assert_eq!(session.models.as_ref().unwrap()[0].id, "qwen:7b");
-        assert!(session.provider.is_none());
+        assert_eq!(session.inference.providers.as_ref().map(Vec::len), Some(1));
+        assert_eq!(session.inference.models.as_ref().map(Vec::len), Some(1));
+        assert_eq!(session.inference.models.as_ref().unwrap()[0].id, "qwen:7b");
+        assert!(session.inference.default_provider.is_none());
     }
 }
