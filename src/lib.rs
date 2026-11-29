@@ -1,17 +1,21 @@
 mod agents;
 pub mod ansi;
+pub mod claude_hooks;
 mod input_editor;
 pub mod markdown;
 
 pub mod config;
 pub mod events;
 mod file_diff;
+pub mod headless;
 pub mod palette;
 pub mod permissions;
 pub mod provider;
 pub mod provider_config;
+pub mod rules;
 pub mod runtime;
 pub mod screen_model;
+pub mod settings;
 pub mod skills;
 pub mod startup;
 pub mod tool_rendering;

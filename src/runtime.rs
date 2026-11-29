@@ -75,6 +75,11 @@ pub struct AppRuntime {
     provider_config_path: PathBuf,
     session_start_time: Option<String>,
     conversation_has_history: bool,
+    /// Claude settings hooks, also fired directly for `Notification` and `PreCompact`.
+    pub claude_hooks: Option<Arc<crate::claude_hooks::ClaudeHooks>>,
+    /// Context fraction at which picopilot compacts between turns (runs `PreCompact` first).
+    pub compact_at: Option<f64>,
+    runtime_compaction_threshold: Option<f64>,
 }
 
 fn apply_active_model_options(config: &mut ResumeSessionConfig, options: &ActiveModelOptions) {
@@ -426,7 +431,7 @@ pub(crate) mod offline {
             .await
             .expect("offline session");
         let (permission_handler, permission_requests) =
-            crate::permissions::permission_handler(".".into());
+            crate::permissions::permission_handler(".".into(), false, Default::default());
         let runtime = AppRuntime {
             client,
             permission_requests,
@@ -447,6 +452,9 @@ pub(crate) mod offline {
             provider_config_path: ".unused".into(),
             session_start_time: None,
             conversation_has_history: false,
+            claude_hooks: None,
+            compact_at: None,
+            runtime_compaction_threshold: None,
         };
         (runtime, server)
     }
@@ -616,11 +624,11 @@ mod tests {
         );
         assert_eq!(
             default_toolset_for_model(Some("gpt-5"), Some(&registry)),
-            Toolset::all()
+            Toolset::lean()
         );
         assert_eq!(
             default_toolset_for_model(None, Some(&registry)),
-            Toolset::all()
+            Toolset::lean()
         );
         assert_eq!(ToolsetProvenance::default(), ToolsetProvenance::Default);
     }
@@ -1965,7 +1973,7 @@ impl AppRuntime {
         model_options: ActiveModelOptions,
         skill_selection: SkillSelection,
     ) -> Result<(), SdkError> {
-        let mut config = self
+        let config = self
             .startup_config
             .session_config_in_with_registry_and_toolset(
                 &self.working_directory,
@@ -1973,6 +1981,7 @@ impl AppRuntime {
                 toolset,
             )
             .with_permission_handler(self.permission_handler.clone());
+        let mut config = with_claude_extras!(config, &self.extras());
         skill_selection.apply_session_config(&self.skill_catalog, &mut config);
         config.model = model_options.model.clone();
         config.reasoning_effort = model_options.reasoning_effort.clone();
@@ -2079,17 +2088,207 @@ impl AppRuntime {
                 .resume_on_client(
                     &self.client,
                     expected,
-                    Toolset::all(),
+                    Toolset::lean(),
                     None,
                     &self.active_skill_selection,
                 )
                 .await?;
             self.session = expanded;
             self.session_start_time = actual_start_time;
-            self.active_toolset = Toolset::all();
+            self.active_toolset = Toolset::lean();
         }
 
         Ok(history)
+    }
+
+    fn extras(&self) -> ClaudeExtras {
+        ClaudeExtras {
+            working_directory: self.working_directory.clone(),
+            mcp_config: self.startup_config.mcp_config.clone(),
+            hooks: self.claude_hooks.clone(),
+            runtime_compaction_threshold: self.runtime_compaction_threshold,
+        }
+    }
+
+    /// MCP servers from Claude config files and `--mcp-config`.
+    pub fn mcp_servers(
+        &self,
+    ) -> github_copilot_sdk::IndexMap<String, github_copilot_sdk::types::McpServerConfig> {
+        self.extras().mcp_servers()
+    }
+
+    /// `/logout`: removes the current Copilot sign-in from the keychain and persisted state.
+    pub async fn logout(&self) -> Result<String, String> {
+        let account = self.client.rpc().account();
+        let current = account
+            .get_current_auth()
+            .await
+            .map_err(|e| e.to_string())?;
+        let auth_info = current.auth_info.ok_or("not signed in")?;
+        let request = github_copilot_sdk::rpc::AccountLogoutRequest {
+            auth_info: Some(auth_info),
+            ..Default::default()
+        };
+        let result = account.logout(request).await.map_err(|e| e.to_string())?;
+        Ok(if result.has_more_users {
+            "Signed out. Other Copilot accounts remain signed in.".into()
+        } else {
+            "Signed out of Copilot. Use /login to sign in again.".into()
+        })
+    }
+
+    /// Whether the Copilot runtime's folder-trust store trusts the project directory.
+    pub async fn folder_trusted(&self) -> bool {
+        let params = github_copilot_sdk::rpc::FolderTrustCheckParams {
+            path: self.working_directory.to_string_lossy().into_owned(),
+        };
+        self.session
+            .rpc()
+            .permissions()
+            .folder_trust()
+            .is_trusted(params)
+            .await
+            .is_ok_and(|result| result.trusted)
+    }
+
+    pub async fn trust_folder(&self) -> Result<(), SdkError> {
+        let params = github_copilot_sdk::rpc::FolderTrustAddParams {
+            path: self.working_directory.to_string_lossy().into_owned(),
+        };
+        self.session
+            .rpc()
+            .permissions()
+            .folder_trust()
+            .add_trusted(params)
+            .await
+            .map(|_| ())
+    }
+
+    /// Text of the latest top-level assistant message (`/copy`).
+    pub async fn last_response(&self) -> Option<String> {
+        use github_copilot_sdk::session_events::AssistantMessageData;
+        let events = self.session.get_events().await.ok()?;
+        events.iter().rev().find_map(|event| {
+            (event.event_type == "assistant.message" && event.agent_id.is_none())
+                .then(|| event.typed_data::<AssistantMessageData>())
+                .flatten()
+                .map(|data| data.content)
+                .filter(|content| !content.trim().is_empty())
+        })
+    }
+
+    /// `/add-dir`: grants access to another directory and reconnects the session with it.
+    pub async fn add_directory(&mut self, directory: &Path) -> Result<PathBuf, String> {
+        let directory = self.working_directory.join(directory);
+        let directory = directory
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        if !directory.is_dir() {
+            return Err(format!("{} is not a directory", directory.display()));
+        }
+        crate::permissions::add_root(directory.clone());
+        if self.conversation_has_history {
+            let toolset = self.active_toolset;
+            let provenance = self.toolset_provenance;
+            // Same toolset forces no change; reconnect through the empty-toolset round trip.
+            self.reconnect_toolset(Toolset::empty(), provenance)
+                .await
+                .map_err(|error| error.to_string())?;
+            self.reconnect_toolset(toolset, provenance)
+                .await
+                .map_err(|error| error.to_string())?;
+        } else {
+            self.new_conversation()
+                .await
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(directory)
+    }
+
+    /// `/permissions`: the mode and the active Claude-style rules.
+    pub fn permission_summary(&self) -> Vec<String> {
+        let mode = if self.startup_config.approves_everything() {
+            "bypassPermissions"
+        } else {
+            "default (project reads/edits automatic; shell, task, MCP, outside writes ask)"
+        };
+        let mut lines = vec![format!("Mode: {mode}")];
+        let rules = self
+            .startup_config
+            .permission_rules(&self.working_directory)
+            .describe();
+        if rules.is_empty() {
+            lines
+                .push("No rules (settings permissions, --allowedTools, --disallowedTools).".into());
+        }
+        lines.extend(rules);
+        lines
+    }
+
+    /// `/export`: writes the conversation's user and assistant messages as Markdown.
+    pub async fn export(&self, path: &Path) -> Result<PathBuf, String> {
+        use github_copilot_sdk::session_events::{AssistantMessageData, UserMessageData};
+        let events = self.session.get_events().await.map_err(|e| e.to_string())?;
+        let mut text = String::new();
+        for event in events.iter().filter(|event| event.agent_id.is_none()) {
+            let (role, content) = match event.event_type.as_str() {
+                "user.message" => match event.typed_data::<UserMessageData>() {
+                    Some(data) => ("User", data.content),
+                    None => continue,
+                },
+                "assistant.message" => match event.typed_data::<AssistantMessageData>() {
+                    Some(data) if !data.content.trim().is_empty() => ("Assistant", data.content),
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            text.push_str(&format!("## {role}\n\n{}\n\n", content.trim()));
+        }
+        let path = self.working_directory.join(path);
+        std::fs::write(&path, text).map_err(|e| e.to_string())?;
+        Ok(path)
+    }
+
+    /// Fires a Claude `Notification` hook in the background.
+    pub fn notify(&self, kind: &'static str, message: String) {
+        if let Some(hooks) = self.claude_hooks.clone() {
+            let session_id = self.session.id().to_string();
+            tokio::spawn(async move { hooks.notify(&session_id, kind, &message).await });
+        }
+    }
+
+    /// Switches the runtime's plan mode (read-only planning) on or off.
+    pub async fn set_plan_mode(&self, on: bool) -> Result<(), SdkError> {
+        use github_copilot_sdk::session_events::SessionMode;
+        let mode = if on {
+            SessionMode::Plan
+        } else {
+            SessionMode::Interactive
+        };
+        self.session
+            .rpc()
+            .mode()
+            .set(github_copilot_sdk::rpc::ModeSetRequest {
+                mode,
+                ..Default::default()
+            })
+            .await
+            .map(|_| ())
+    }
+
+    /// Most recently modified earlier session in this working directory (`--continue`).
+    pub async fn latest_session_id(&self) -> Result<Option<SessionId>, SdkError> {
+        let filter = github_copilot_sdk::types::SessionListFilter {
+            working_directory: Some(self.working_directory.to_string_lossy().into_owned()),
+            ..Default::default()
+        };
+        let mut sessions = self.client.list_sessions(Some(filter)).await?;
+        sessions.retain(|session| session.session_id != *self.session.id());
+        sessions.sort_by(|a, b| b.modified_time.cmp(&a.modified_time));
+        Ok(sessions
+            .into_iter()
+            .next()
+            .map(|session| session.session_id))
     }
 
     pub async fn recover_transport(&mut self) -> Result<(), RecoveryError> {
@@ -2187,12 +2386,15 @@ impl AppRuntime {
             .with_streaming(true)
             .with_working_directory(self.working_directory.clone())
             .with_permission_handler(self.permission_handler.clone())
-            .with_system_message(crate::config::system_message_config())
+            .with_system_message(crate::config::system_message_config_with(
+                self.startup_config.append_system_prompt.as_deref(),
+            ))
             .with_suppress_resume_event(true);
-        let mut config = apply_provider_registry(
+        let config = apply_provider_registry(
             apply_toolset(config, toolset),
             self.provider_registry.as_ref(),
         );
+        let mut config = with_claude_extras!(config, &self.extras());
         crate::agents::configure_resume(&mut config);
         skill_selection.apply_resume_config(&self.skill_catalog, &mut config);
         config
@@ -2497,7 +2699,11 @@ async fn connect_inner(
         .map_err(StartupError::CurrentDirectory)?;
     let skill_catalog = SkillCatalog::discover(&working_directory);
     let active_skill_selection = SkillSelection::none();
-    let (permission_handler, permission_requests) = permission_handler(working_directory.clone());
+    let (permission_handler, permission_requests) = permission_handler(
+        working_directory.clone(),
+        config.approves_everything(),
+        config.permission_rules(&working_directory),
+    );
     let client_options = client_options_for(config, &working_directory, provider_config);
     let client = Client::start(client_options)
         .await
@@ -2525,14 +2731,36 @@ async fn connect_inner(
         }
         None => ActiveModelOptions::default(),
     };
+    let active_model_options = match &config.model {
+        Some(model) => ActiveModelOptions {
+            model: Some(model.clone()),
+            ..ActiveModelOptions::default()
+        },
+        None => active_model_options,
+    };
 
-    let mut session_config = config
+    let session_config = config
         .session_config_in_with_registry_and_toolset(
             &working_directory,
             provider_registry.as_ref(),
             active_toolset,
         )
         .with_permission_handler(permission_handler.clone());
+    let claude_hooks = crate::claude_hooks::for_project(&working_directory);
+    let (runtime_compaction_threshold, compact_at) = crate::claude_hooks::compaction_plan(
+        claude_hooks.as_deref(),
+        crate::claude_hooks::autocompact_override(),
+    );
+    for directory in &config.add_dir {
+        crate::permissions::add_root(working_directory.join(directory));
+    }
+    let extras = ClaudeExtras {
+        working_directory: working_directory.clone(),
+        mcp_config: config.mcp_config.clone(),
+        hooks: claude_hooks.clone(),
+        runtime_compaction_threshold,
+    };
+    let mut session_config = with_claude_extras!(session_config, &extras);
     active_skill_selection.apply_session_config(&skill_catalog, &mut session_config);
     session_config.model = active_model_options.model.clone();
     session_config.reasoning_effort = active_model_options.reasoning_effort.clone();
@@ -2589,5 +2817,151 @@ async fn connect_inner(
         skill_catalog,
         active_skill_selection,
         conversation_has_history: false,
+        claude_hooks,
+        compact_at,
+        runtime_compaction_threshold,
     })
+}
+
+/// Claude-compatible session additions shared by create, resume, and replace: hooks, the
+/// compaction threshold, MCP servers, and `--add-dir`/`/add-dir` directories.
+struct ClaudeExtras {
+    working_directory: PathBuf,
+    mcp_config: Vec<PathBuf>,
+    hooks: Option<Arc<crate::claude_hooks::ClaudeHooks>>,
+    runtime_compaction_threshold: Option<f64>,
+}
+
+impl ClaudeExtras {
+    fn mcp_servers(
+        &self,
+    ) -> github_copilot_sdk::IndexMap<String, github_copilot_sdk::types::McpServerConfig> {
+        crate::settings::mcp_servers(
+            &self.working_directory,
+            crate::settings::home_dir().as_deref(),
+            &self.mcp_config,
+        )
+    }
+}
+
+/// Applies [`ClaudeExtras`] to a `SessionConfig` or `ResumeSessionConfig` (same builders).
+macro_rules! with_claude_extras {
+    ($config:expr, $extras:expr) => {{
+        let extras: &ClaudeExtras = $extras;
+        let mut config = $config;
+        if let Some(threshold) = extras.runtime_compaction_threshold {
+            config.infinite_sessions = Some(
+                github_copilot_sdk::types::InfiniteSessionConfig::new()
+                    .with_background_compaction_threshold(threshold),
+            );
+        }
+        // Claude hooks run through picopilot so Claude's output rules apply; the runtime's
+        // own file-hook discovery would otherwise run them a second time.
+        if let Some(hooks) = extras.hooks.clone() {
+            config = config
+                .with_hooks(hooks)
+                .with_enable_file_hooks(false)
+                .with_hook_directories(crate::claude_hooks::native_hook_directories(
+                    &extras.working_directory,
+                ));
+        }
+        let directories = crate::permissions::extra_roots();
+        if !directories.is_empty() {
+            config.additional_directories = Some(directories);
+        }
+        let mcp_servers = extras.mcp_servers();
+        if !mcp_servers.is_empty() {
+            config
+                .available_tools
+                .get_or_insert_with(Vec::new)
+                .extend(crate::settings::mcp_tool_patterns(&mcp_servers));
+            config = config.with_mcp_servers(mcp_servers);
+        }
+        config
+    }};
+}
+use with_claude_extras;
+
+/// Builds the message for a prompt, attaching each `@path` mention (Claude's file references)
+/// that names an existing file or directory under `working_directory`.
+pub fn prompt_message(prompt: String, working_directory: &Path) -> MessageOptions {
+    use github_copilot_sdk::types::Attachment;
+    let attachments: Vec<Attachment> = prompt
+        .split_whitespace()
+        .filter_map(|word| word.strip_prefix('@'))
+        .map(|mention| mention.trim_end_matches(['.', ',', ';', ':', '!', '?', ')']))
+        .filter(|mention| !mention.is_empty())
+        .filter_map(|mention| {
+            let path = working_directory.join(mention);
+            let display_name = Some(mention.to_string());
+            if path.is_file() {
+                // Like Claude, inline text content (first 2000 lines) so no tool call is needed.
+                Some(match std::fs::read_to_string(&path) {
+                    Ok(content) => inline_file(path, display_name, &content),
+                    Err(_) => Attachment::File {
+                        path,
+                        display_name,
+                        line_range: None,
+                    },
+                })
+            } else if path.is_dir() {
+                Some(Attachment::Directory { path, display_name })
+            } else {
+                None
+            }
+        })
+        .collect();
+    let message = MessageOptions::new(prompt);
+    if attachments.is_empty() {
+        message
+    } else {
+        message.with_attachments(attachments)
+    }
+}
+
+const MENTION_LINE_LIMIT: usize = 2000;
+
+fn inline_file(
+    path: PathBuf,
+    display_name: Option<String>,
+    content: &str,
+) -> github_copilot_sdk::types::Attachment {
+    use github_copilot_sdk::types::{
+        Attachment, AttachmentSelectionPosition, AttachmentSelectionRange,
+    };
+    let lines: Vec<&str> = content.lines().take(MENTION_LINE_LIMIT).collect();
+    let end = AttachmentSelectionPosition {
+        line: lines.len().saturating_sub(1) as u32,
+        character: lines.last().map_or(0, |line| line.chars().count()) as u32,
+    };
+    Attachment::Selection {
+        file_path: path,
+        text: lines.join("\n"),
+        display_name,
+        selection: AttachmentSelectionRange {
+            start: AttachmentSelectionPosition {
+                line: 0,
+                character: 0,
+            },
+            end,
+        },
+    }
+}
+
+#[cfg(test)]
+mod mention_tests {
+    #[test]
+    fn attaches_existing_mentions_only() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let message = super::prompt_message(
+            "see @Cargo.toml, @src and @missing.rs or a@b".to_string(),
+            root,
+        );
+        let attachments = message.attachments.expect("mentions should attach");
+        assert_eq!(attachments.len(), 2);
+        assert!(matches!(
+            &attachments[0],
+            github_copilot_sdk::types::Attachment::Selection { text, .. } if text.contains("[package]")
+        ));
+    }
 }

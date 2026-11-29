@@ -90,6 +90,14 @@ impl Toolset {
         }
     }
 
+    /// Everything except `task` and its agent-management tools: the `task` schema embeds the
+    /// agent catalog (~9.5K tokens), most of a fresh session's context.
+    pub const fn lean() -> Self {
+        Self {
+            selected: ALL_TOOLS_MASK & !(0b1111 << 11),
+        }
+    }
+
     pub const fn shell_only() -> Self {
         Self { selected: 1 }
     }
@@ -98,8 +106,30 @@ impl Toolset {
         if is_local {
             Self::shell_only()
         } else {
-            Self::all()
+            Self::lean()
         }
+    }
+
+    /// Parses a `claude --tools` style list: "default", "all", "" (none), or comma/space separated
+    /// names. Claude tool names (Bash, Read, Write, ...) map to their Copilot equivalents.
+    pub fn parse_cli(list: &str) -> Result<Self, ToolsetError> {
+        match list.trim().to_ascii_lowercase().as_str() {
+            "default" => return Ok(Self::lean()),
+            "all" => return Ok(Self::all()),
+            _ => {}
+        }
+        Self::from_tools(
+            list.split([',', ' '])
+                .filter(|name| !name.is_empty())
+                .map(|name| match name.to_ascii_lowercase().as_str() {
+                    "bash" | "powershell" | "shell" => SHELL_TOOL.to_string(),
+                    "read" => "view".to_string(),
+                    "write" => "create".to_string(),
+                    "agent" => "task".to_string(),
+                    "askuserquestion" => "ask_user".to_string(),
+                    other => other.to_string(),
+                }),
+        )
     }
 
     pub fn from_tools<I, S>(tools: I) -> Result<Self, ToolsetError>
@@ -185,6 +215,19 @@ mod tests {
     };
 
     #[test]
+    fn parses_claude_style_tool_lists() {
+        assert_eq!(Toolset::parse_cli("default").unwrap(), Toolset::lean());
+        assert_eq!(Toolset::parse_cli("all").unwrap(), Toolset::all());
+        assert!(!Toolset::lean().contains("task") && Toolset::lean().contains("apply_patch"));
+        assert!(Toolset::parse_cli("").unwrap().is_empty());
+        assert_eq!(
+            Toolset::parse_cli("Bash,Read Edit").unwrap(),
+            Toolset::from_tools([SHELL_TOOL, "view", "edit"]).unwrap()
+        );
+        assert!(Toolset::parse_cli("Nope").is_err());
+    }
+
+    #[test]
     fn exposes_the_canonical_tools_in_stable_order() {
         assert_eq!(CANONICAL_TOOLS.len(), TOOL_COUNT);
         assert_eq!(CANONICAL_TOOLS[0], SHELL_TOOL);
@@ -235,7 +278,7 @@ mod tests {
     #[test]
     fn chooses_shell_only_for_local_models_and_all_tools_for_hosted_models() {
         assert_eq!(Toolset::default_for_model(true), Toolset::shell_only());
-        assert_eq!(Toolset::default_for_model(false), Toolset::all());
+        assert_eq!(Toolset::default_for_model(false), Toolset::lean());
     }
 
     #[test]

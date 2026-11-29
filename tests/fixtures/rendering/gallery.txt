@@ -21531,12 +21531,12 @@ row=5 text="                    "
 cell_span=0..20 text="                    " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────"
 cell_span=0..20 text="────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent  select an…"
-cell_span=0..20 text="  /agent  select an…" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet  run work …"
-cell_span=0..20 text="  /fleet  run work …" fg=#999999 bg=reset modifiers=NONE/NONE
-row=9 text="  /resume open a se…"
-cell_span=0..20 text="  /resume open a se…" fg=#999999 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-d… allow acc…"
+cell_span=0..20 text="  /add-d… allow acc…" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=8 text="  /agent  select an…"
+cell_span=0..20 text="  /agent  select an…" fg=#999999 bg=reset modifiers=NONE/NONE
+row=9 text="  /clear  clear con…"
+cell_span=0..20 text="  /clear  clear con…" fg=#999999 bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc ⛁⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..8 text=" " fg=reset bg=reset modifiers=NONE/NONE
@@ -21564,13 +21564,13 @@ row=5 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────────────────────────"
 cell_span=0..40 text="────────────────────────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent          select an agent       "
-cell_span=0..33 text="  /agent          select an agent" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-dir        allow access to anoth…"
+cell_span=0..40 text="  /add-dir        allow access to anoth…" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=8 text="  /agent          select an agent       "
+cell_span=0..33 text="  /agent          select an agent" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=33..40 text="       " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet          run work through Fleet"
-cell_span=0..40 text="  /fleet          run work through Fleet" fg=#999999 bg=reset modifiers=NONE/NONE
-row=9 text="  /resume         open a session to res…"
-cell_span=0..40 text="  /resume         open a session to res…" fg=#999999 bg=reset modifiers=NONE/NONE
+row=9 text="  /clear          clear conversation hi…"
+cell_span=0..40 text="  /clear          clear conversation hi…" fg=#999999 bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc       ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..14 text="       " fg=reset bg=reset modifiers=NONE/NONE
@@ -21601,15 +21601,14 @@ row=5 text="                                                                    
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────────────────────────────────────────────────────────────────"
 cell_span=0..80 text="────────────────────────────────────────────────────────────────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent                          select an agent                               "
-cell_span=0..49 text="  /agent                          select an agent" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-dir                        allow access to another directory             "
+cell_span=0..67 text="  /add-dir                        allow access to another directory" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+cell_span=67..80 text="             " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="  /agent                          select an agent                               "
+cell_span=0..49 text="  /agent                          select an agent" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=49..80 text="                               " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet                          run work through Fleet                        "
-cell_span=0..56 text="  /fleet                          run work through Fleet" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=56..80 text="                        " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="  /resume                         open a session to resume                      "
-cell_span=0..58 text="  /resume                         open a session to resume" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=58..80 text="                      " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="  /clear                          clear conversation history and free up context"
+cell_span=0..80 text="  /clear                          clear conversation history and free up context" fg=#999999 bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc                                               ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..54 text="                                               " fg=reset bg=reset modifiers=NONE/NONE
@@ -21641,15 +21640,15 @@ row=5 text="                                                                    
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
 cell_span=0..120 text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent                                          select an agent                                                       "
-cell_span=0..65 text="  /agent                                          select an agent" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-dir                                        allow access to another directory                                     "
+cell_span=0..83 text="  /add-dir                                        allow access to another directory" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+cell_span=83..120 text="                                     " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="  /agent                                          select an agent                                                       "
+cell_span=0..65 text="  /agent                                          select an agent" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=65..120 text="                                                       " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet                                          run work through Fleet                                                "
-cell_span=0..72 text="  /fleet                                          run work through Fleet" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=72..120 text="                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="  /resume                                         open a session to resume                                              "
-cell_span=0..74 text="  /resume                                         open a session to resume" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=74..120 text="                                              " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="  /clear                                          clear conversation history and free up context                        "
+cell_span=0..96 text="  /clear                                          clear conversation history and free up context" fg=#999999 bg=reset modifiers=NONE/NONE
+cell_span=96..120 text="                        " fg=reset bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc                                                                                       ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..94 text="                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
@@ -23714,12 +23713,12 @@ row=5 text="                    "
 cell_span=0..20 text="                    " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────"
 cell_span=0..20 text="────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent  select an…"
-cell_span=0..20 text="  /agent  select an…" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet  run work …"
-cell_span=0..20 text="  /fleet  run work …" fg=#999999 bg=reset modifiers=NONE/NONE
-row=9 text="  /resume open a se…"
-cell_span=0..20 text="  /resume open a se…" fg=#999999 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-d… allow acc…"
+cell_span=0..20 text="  /add-d… allow acc…" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=8 text="  /agent  select an…"
+cell_span=0..20 text="  /agent  select an…" fg=#999999 bg=reset modifiers=NONE/NONE
+row=9 text="  /clear  clear con…"
+cell_span=0..20 text="  /clear  clear con…" fg=#999999 bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc ⛁⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..8 text=" " fg=reset bg=reset modifiers=NONE/NONE
@@ -23749,13 +23748,13 @@ row=5 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────────────────────────"
 cell_span=0..40 text="────────────────────────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent          select an agent       "
-cell_span=0..33 text="  /agent          select an agent" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-dir        allow access to anoth…"
+cell_span=0..40 text="  /add-dir        allow access to anoth…" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=8 text="  /agent          select an agent       "
+cell_span=0..33 text="  /agent          select an agent" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=33..40 text="       " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet          run work through Fleet"
-cell_span=0..40 text="  /fleet          run work through Fleet" fg=#999999 bg=reset modifiers=NONE/NONE
-row=9 text="  /resume         open a session to res…"
-cell_span=0..40 text="  /resume         open a session to res…" fg=#999999 bg=reset modifiers=NONE/NONE
+row=9 text="  /clear          clear conversation hi…"
+cell_span=0..40 text="  /clear          clear conversation hi…" fg=#999999 bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc       ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..14 text="       " fg=reset bg=reset modifiers=NONE/NONE
@@ -23788,15 +23787,14 @@ row=5 text="                                                                    
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────────────────────────────────────────────────────────────────"
 cell_span=0..80 text="────────────────────────────────────────────────────────────────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent                          select an agent                               "
-cell_span=0..49 text="  /agent                          select an agent" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-dir                        allow access to another directory             "
+cell_span=0..67 text="  /add-dir                        allow access to another directory" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+cell_span=67..80 text="             " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="  /agent                          select an agent                               "
+cell_span=0..49 text="  /agent                          select an agent" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=49..80 text="                               " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet                          run work through Fleet                        "
-cell_span=0..56 text="  /fleet                          run work through Fleet" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=56..80 text="                        " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="  /resume                         open a session to resume                      "
-cell_span=0..58 text="  /resume                         open a session to resume" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=58..80 text="                      " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="  /clear                          clear conversation history and free up context"
+cell_span=0..80 text="  /clear                          clear conversation history and free up context" fg=#999999 bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc                                               ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..54 text="                                               " fg=reset bg=reset modifiers=NONE/NONE
@@ -23830,15 +23828,15 @@ row=5 text="                                                                    
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
 cell_span=0..120 text="────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────" fg=#888888 bg=reset modifiers=NONE/NONE
-row=7 text="  /agent                                          select an agent                                                       "
-cell_span=0..65 text="  /agent                                          select an agent" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+row=7 text="  /add-dir                                        allow access to another directory                                     "
+cell_span=0..83 text="  /add-dir                                        allow access to another directory" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
+cell_span=83..120 text="                                     " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="  /agent                                          select an agent                                                       "
+cell_span=0..65 text="  /agent                                          select an agent" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=65..120 text="                                                       " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="  /fleet                                          run work through Fleet                                                "
-cell_span=0..72 text="  /fleet                                          run work through Fleet" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=72..120 text="                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="  /resume                                         open a session to resume                                              "
-cell_span=0..74 text="  /resume                                         open a session to resume" fg=#999999 bg=reset modifiers=NONE/NONE
-cell_span=74..120 text="                                              " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="  /clear                                          clear conversation history and free up context                        "
+cell_span=0..96 text="  /clear                                          clear conversation history and free up context" fg=#999999 bg=reset modifiers=NONE/NONE
+cell_span=96..120 text="                        " fg=reset bg=reset modifiers=NONE/NONE
 row=10 text="Tab/Esc                                                                                       ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
 cell_span=0..7 text="Tab/Esc" fg=reset bg=reset modifiers=DIM/NONE
 cell_span=7..94 text="                                                                                       " fg=reset bg=reset modifiers=NONE/NONE

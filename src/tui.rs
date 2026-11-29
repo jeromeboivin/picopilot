@@ -90,6 +90,23 @@ pub enum UiAction {
     Send(String),
     StartFleet(String),
     NewConversation,
+    Interrupt,
+    /// `/compact [instructions]`
+    Compact(String),
+    ListMcp,
+    ShowPermissions,
+    Logout,
+    AddDir(String),
+    CopyLast,
+    ShowDiff,
+    ShowHooks,
+    Export(String),
+    /// `!command`: run a shell command directly; the runtime records it in the conversation.
+    Shell(String),
+    /// Ask the runtime to enter or leave plan mode.
+    SetPlanMode(bool),
+    /// The runtime already switched plan mode; only update the UI.
+    PlanModeChanged(bool),
     Approval(ApprovalDecision),
     LoadSessions,
     LoadModels,
@@ -251,11 +268,31 @@ struct CompletionState {
 }
 
 const BUILTIN_COMMANDS: &[(&str, &str)] = &[
+    ("/add-dir", "allow access to another directory"),
     ("/agent", "select an agent"),
+    ("/clear", "clear conversation history and free up context"),
+    (
+        "/compact",
+        "summarize the conversation; optional focus instructions",
+    ),
+    ("/context", "show context; all adds source details"),
+    ("/copy", "copy the last response to the clipboard"),
+    ("/diff", "show uncommitted git changes"),
+    ("/effort", "set reasoning effort (model picker)"),
+    ("/exit", "exit picopilot"),
+    ("/export", "save the conversation as Markdown [file]"),
     ("/fleet", "run work through Fleet"),
+    ("/help", "show commands and shortcuts"),
+    ("/login", "sign in to GitHub Copilot"),
+    ("/logout", "sign out of GitHub Copilot"),
+    ("/hooks", "list configured hooks"),
+    ("/init", "write a CLAUDE.md describing this codebase"),
+    ("/mcp", "list configured MCP servers"),
+    ("/model", "set the model"),
+    ("/permissions", "show permission mode and rules"),
+    ("/plan", "toggle plan mode"),
     ("/resume", "open a session to resume"),
     ("/status", "show session and configuration status"),
-    ("/context", "show context; all adds source details"),
 ];
 
 static NEXT_SCREEN_NAMESPACE: AtomicU64 = AtomicU64::new(1);
@@ -504,6 +541,14 @@ enum AnsiStreamId {
 
 #[derive(Debug, Default)]
 pub struct App {
+    /// Actions queued from the command line (`--continue`, initial prompt), run once at startup.
+    startup_actions: VecDeque<UiAction>,
+    /// A program to run in the foreground with the TUI suspended (`/login`).
+    external_command: Option<Vec<String>>,
+    plan_mode: bool,
+    /// Submitted prompts for Up/Down recall, and the entry being shown.
+    prompt_history: Vec<String>,
+    history_cursor: Option<usize>,
     entries: Vec<ChatEntry>,
     entry_ids: Vec<String>,
     screen_namespace: u64,
@@ -622,6 +667,11 @@ where
 impl App {
     pub fn new(model: Option<String>) -> Self {
         let mut app = Self {
+            startup_actions: VecDeque::new(),
+            external_command: None,
+            plan_mode: false,
+            prompt_history: Vec::new(),
+            history_cursor: None,
             status: StatusState {
                 model,
                 ..StatusState::default()
@@ -1514,12 +1564,36 @@ impl App {
     }
 
     fn move_input_up(&mut self) {
+        if self.input.cursor().0 == 0 && !self.prompt_history.is_empty() {
+            let index = self
+                .history_cursor
+                .map_or(self.prompt_history.len() - 1, |index| {
+                    index.saturating_sub(1)
+                });
+            self.show_history_entry(Some(index));
+            return;
+        }
         self.input.move_up();
         self.refresh_completion();
     }
 
     fn move_input_down(&mut self) {
+        let last_line = self.input.text().matches('\n').count();
+        if let (Some(index), true) = (self.history_cursor, self.input.cursor().0 == last_line) {
+            let next = index + 1;
+            self.show_history_entry((next < self.prompt_history.len()).then_some(next));
+            return;
+        }
         self.input.move_down();
+        self.refresh_completion();
+    }
+
+    fn show_history_entry(&mut self, index: Option<usize>) {
+        self.history_cursor = index;
+        self.input.take();
+        if let Some(entry) = index.and_then(|index| self.prompt_history.get(index)) {
+            self.input.insert_paste(&entry.clone());
+        }
         self.refresh_completion();
     }
 
@@ -1540,7 +1614,12 @@ impl App {
 
     pub fn take_input(&mut self) -> String {
         self.completion = None;
-        self.input.take()
+        self.history_cursor = None;
+        let input = self.input.take();
+        if !input.trim().is_empty() && self.prompt_history.last() != Some(&input) {
+            self.prompt_history.push(input.clone());
+        }
+        input
     }
 
     pub fn dismiss_startup_surface(&mut self) {
@@ -2596,6 +2675,8 @@ pub fn handle_key(app: &mut App, key: KeyEvent) -> UiAction {
     }
 
     match key.code {
+        KeyCode::Esc if app.status.busy => UiAction::Interrupt,
+        KeyCode::BackTab => UiAction::SetPlanMode(!app.plan_mode),
         KeyCode::Char('x') if key.modifiers == KeyModifiers::CONTROL => UiAction::Quit,
         KeyCode::Char('c') if key.modifiers == KeyModifiers::CONTROL => UiAction::Quit,
         KeyCode::Char('n') if key.modifiers == KeyModifiers::CONTROL && !app.status.busy => {
@@ -2656,6 +2737,65 @@ pub fn handle_key(app: &mut App, key: KeyEvent) -> UiAction {
             let input = app.take_input();
             if input.trim().is_empty() {
                 UiAction::None
+            } else if let Some(command) = input.trim().strip_prefix('!') {
+                app.dismiss_startup_surface();
+                UiAction::Shell(command.trim().to_string())
+            } else if matches!(input.trim(), "/exit" | "/quit") {
+                UiAction::Quit
+            } else if input.trim() == "/clear" {
+                if app.status.busy {
+                    UiAction::LocalCommandError(
+                        "/clear is available once the turn finishes.".to_string(),
+                    )
+                } else {
+                    UiAction::NewConversation
+                }
+            } else if input.trim() == "/model" {
+                app.dismiss_startup_surface();
+                UiAction::LoadModels
+            } else if input.trim() == "/compact" || input.trim().starts_with("/compact ") {
+                app.dismiss_startup_surface();
+                UiAction::Compact(input.trim()["/compact".len()..].trim().to_string())
+            } else if input.trim() == "/login" {
+                app.dismiss_startup_surface();
+                let program = crate::config::copilot_program();
+                app.external_command = Some(vec![program, "login".into()]);
+                UiAction::None
+            } else if input.trim() == "/logout" {
+                app.dismiss_startup_surface();
+                UiAction::Logout
+            } else if input.trim() == "/plan" {
+                UiAction::SetPlanMode(!app.plan_mode)
+            } else if input.trim() == "/copy" {
+                UiAction::CopyLast
+            } else if input.trim() == "/diff" {
+                app.dismiss_startup_surface();
+                UiAction::ShowDiff
+            } else if let Some(directory) = input.trim().strip_prefix("/add-dir") {
+                app.dismiss_startup_surface();
+                UiAction::AddDir(directory.trim().to_string())
+            } else if input.trim() == "/permissions" {
+                app.dismiss_startup_surface();
+                UiAction::ShowPermissions
+            } else if input.trim() == "/hooks" {
+                app.dismiss_startup_surface();
+                UiAction::ShowHooks
+            } else if input.trim() == "/effort" {
+                app.dismiss_startup_surface();
+                UiAction::LoadModels
+            } else if input.trim() == "/export" || input.trim().starts_with("/export ") {
+                app.dismiss_startup_surface();
+                UiAction::Export(input.trim()["/export".len()..].trim().to_string())
+            } else if input.trim() == "/mcp" {
+                app.dismiss_startup_surface();
+                UiAction::ListMcp
+            } else if input.trim() == "/init" {
+                app.dismiss_startup_surface();
+                UiAction::Send(INIT_PROMPT.to_string())
+            } else if input.trim() == "/help" {
+                app.dismiss_startup_surface();
+                app.add_local_command("/help");
+                UiAction::LocalCommandError(help_text())
             } else if input == "/status" {
                 app.dismiss_startup_surface();
                 UiAction::LoadStatus
@@ -2715,6 +2855,43 @@ pub fn handle_key(app: &mut App, key: KeyEvent) -> UiAction {
         }
         _ => UiAction::None,
     }
+}
+
+const INIT_PROMPT: &str =
+    "Analyze this codebase and write a concise CLAUDE.md at the project root \
+(update it if it exists) for future agents: build/test/lint commands, the high-level architecture \
+that needs several files to understand, and non-obvious conventions. No generic advice.";
+
+fn base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, b)| n | (*b as u32) << (16 - 8 * i));
+        for i in 0..4 {
+            out.push(if i <= chunk.len() {
+                TABLE[(n >> (18 - 6 * i) & 63) as usize] as char
+            } else {
+                '='
+            });
+        }
+    }
+    out
+}
+
+fn help_text() -> String {
+    let mut text = String::from("Commands:\n");
+    for (command, description) in BUILTIN_COMMANDS {
+        text.push_str(&format!("  {command:<10} {description}\n"));
+    }
+    text.push_str(
+        "Shortcuts:\n  !cmd run shell · Shift+Tab plan mode · Esc interrupt · Shift+Enter newline\n  \
+         Ctrl+O details · Ctrl+P model · Ctrl+K tools · Ctrl+S skills · Ctrl+U context\n  \
+         Ctrl+N new · Ctrl+C exit",
+    );
+    text
 }
 
 fn handle_picker_key(app: &mut App, key: KeyEvent) -> UiAction {
@@ -3009,6 +3186,7 @@ fn clear_visible_viewport<W: io::Write>(writer: &mut W) -> io::Result<()> {
 }
 
 struct InteractiveTerminalStartup {
+    actions: Vec<UiAction>,
     terminal: Option<Terminal<CrosstermBackend<io::Stdout>>>,
     runtime: Option<AppRuntime>,
     model: Option<String>,
@@ -3018,6 +3196,7 @@ struct InteractiveTerminalStartup {
 impl InteractiveTerminalStartup {
     fn new(runtime: AppRuntime, model: Option<String>, reduced_motion: bool) -> Self {
         Self {
+            actions: Vec::new(),
             terminal: None,
             runtime: Some(runtime),
             model,
@@ -3074,7 +3253,14 @@ impl TerminalStartupOperationAdapter for InteractiveTerminalStartup {
             }
         };
         let model = self.model.take();
-        Box::pin(run_loop(terminal, runtime, model, self.reduced_motion))
+        let actions = std::mem::take(&mut self.actions);
+        Box::pin(run_loop(
+            terminal,
+            runtime,
+            model,
+            self.reduced_motion,
+            actions,
+        ))
     }
 
     fn restore(&mut self) -> io::Result<()> {
@@ -3094,11 +3280,23 @@ pub async fn run_with_settings(
     run_terminal_startup(&mut startup, TerminalCapabilities::current()).await
 }
 
+/// Starts the interactive session and runs `actions` (resume, initial prompt) first.
+pub async fn run_with_startup(
+    runtime: AppRuntime,
+    reduced_motion: bool,
+    actions: Vec<UiAction>,
+) -> io::Result<()> {
+    let mut startup = InteractiveTerminalStartup::new(runtime, None, reduced_motion);
+    startup.actions = actions;
+    run_terminal_startup(&mut startup, TerminalCapabilities::current()).await
+}
+
 async fn run_loop(
     terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
     mut runtime: AppRuntime,
     model: Option<String>,
     reduced_motion: bool,
+    startup_actions: Vec<UiAction>,
 ) -> io::Result<()> {
     let reasoning_effort = displayed_reasoning_effort(
         &runtime.models,
@@ -3136,8 +3334,40 @@ async fn run_loop(
     usage_refresh.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut terminal_events = EventStream::new();
     let mut state_changed = true;
+    // Claude's idle `Notification`: fired once, 60s after a turn ends without new input.
+    let mut was_busy = false;
+    let mut check_auto_compact = false;
+    let mut idle_since: Option<std::time::Instant> = None;
+    if !startup_actions.is_empty() {
+        app.dismiss_startup_surface();
+        app.startup_actions.extend(startup_actions);
+        process_terminal_events(&mut app, Some(&mut runtime), Some(&mut events), None).await?;
+    }
 
     while !app.should_quit() {
+        if let Some(command) = app.external_command.take() {
+            // Hand the terminal to the program (e.g. `copilot login`'s device flow), then resume.
+            drop(terminal_events);
+            restore_terminal(terminal)?;
+            println!();
+            let status = tokio::task::block_in_place(|| {
+                std::process::Command::new(&command[0])
+                    .args(&command[1..])
+                    .status()
+            });
+            enable_raw_mode()?;
+            enter_main_screen(&mut io::stdout())?;
+            terminal.hide_cursor()?;
+            terminal.clear()?;
+            terminal_events = EventStream::new();
+            app.add_local_command(&format!("/{}", command[1..].join(" ")));
+            app.add_local_output(match status {
+                Ok(status) if status.success() => format!("{} finished.", command.join(" ")),
+                Ok(status) => format!("{} exited with {status}.", command.join(" ")),
+                Err(error) => format!("could not run {}: {error}", command[0]),
+            });
+            app.queue_all_screen_changes();
+        }
         screen_model.set_verbose(app.transcript_expanded());
         for change in app.take_screen_changes() {
             screen_model.apply_change(terminal, change)?;
@@ -3156,6 +3386,16 @@ async fn run_loop(
             result = events.recv() => {
                 match result {
                 Ok(event) => {
+                    crate::claude_hooks::on_session_event(
+                        &runtime.claude_hooks,
+                        runtime.session.id().as_ref(),
+                        &event,
+                    );
+                    if event.event_type == "session.mode_changed" {
+                        if let Some(data) = event.typed_data::<github_copilot_sdk::session_events::SessionModeChangedData>() {
+                            app.plan_mode = data.new_mode == github_copilot_sdk::session_events::SessionMode::Plan;
+                        }
+                    }
                     if let Some(update) = crate::events::event_update(&event) {
                         if let EventUpdate::ModelChanged { model } = &update {
                             app.set_reasoning_effort(displayed_reasoning_effort(
@@ -3186,11 +3426,40 @@ async fn run_loop(
                 state_changed = true;
             },
             request = runtime.permission_requests.recv(), if permission_requests_open => match request {
-                Some(request) => { app.enqueue_approval(request); state_changed = true; }
+                Some(request) => {
+                    runtime.notify(
+                        "permission_prompt",
+                        format!(
+                            "Picopilot needs your permission to use {}",
+                            match request.category {
+                                crate::permissions::ApprovalCategory::Shell => "Bash",
+                                crate::permissions::ApprovalCategory::Task => "Task",
+                                crate::permissions::ApprovalCategory::ExternalWrite => "Write",
+                                _ => request.tool_name.as_str(),
+                            }
+                        ),
+                    );
+                    app.enqueue_approval(request);
+                    state_changed = true;
+                }
                 None => permission_requests_open = false,
             },
             _ = usage_refresh.tick() => {
+                if app.status.busy {
+                    idle_since = None;
+                    was_busy = true;
+                } else if std::mem::take(&mut was_busy) {
+                    idle_since = Some(std::time::Instant::now());
+                    check_auto_compact = runtime.compact_at.is_some();
+                }
+                if idle_since.is_some_and(|since| since.elapsed() >= Duration::from_secs(60)) {
+                    idle_since = None;
+                    runtime.notify("idle_prompt", "Picopilot is waiting for your input".to_string());
+                }
                 refresh_status_cost(&mut app, &mut runtime, &mut events).await?;
+                if std::mem::take(&mut check_auto_compact) {
+                    auto_compact(&mut app, &runtime).await;
+                }
                 state_changed = true;
             },
             terminal_event = terminal_events.next() => match terminal_event {
@@ -3213,6 +3482,38 @@ async fn run_loop(
     }
 
     finish_run_loop(terminal)
+}
+
+/// Claude-style auto-compaction between turns: `PreCompact` (`auto`) runs before compacting.
+async fn auto_compact(app: &mut App, runtime: &AppRuntime) {
+    let (Some(threshold), Some(usage)) = (runtime.compact_at, app.status.usage.as_ref()) else {
+        return;
+    };
+    if usage.token_limit <= 0
+        || (usage.current_tokens as f64) < threshold * usage.token_limit as f64
+    {
+        return;
+    }
+    if let Some(hooks) = runtime.claude_hooks.clone() {
+        hooks
+            .pre_compact(runtime.session.id().as_ref(), "auto", "")
+            .await;
+    }
+    // Picopilot already ran `PreCompact`; `manual` keeps the runtime event from re-firing it.
+    let request = github_copilot_sdk::rpc::HistoryCompactRequest {
+        trigger: Some(github_copilot_sdk::rpc::HistoryCompactRequestTrigger::Manual),
+        ..Default::default()
+    };
+    match runtime
+        .session
+        .rpc()
+        .history()
+        .compact_with_params(request)
+        .await
+    {
+        Ok(_) => app.add_local_output("Conversation compacted automatically."),
+        Err(error) => app.add_local_output(format!("could not auto-compact: {error}")),
+    }
 }
 
 fn finish_run_loop<B: Backend>(terminal: &mut Terminal<B>) -> io::Result<()> {
@@ -3282,13 +3583,19 @@ async fn process_terminal_events(
     let mut first_event = first_event;
     let mut state_changed = false;
     loop {
-        let event = match first_event.take() {
-            Some(event) => event,
-            None if drain_ambient_events && event::poll(Duration::ZERO)? => event::read()?,
-            None => break,
-        };
-        let Some(action) = consume_terminal_event(app, event) else {
-            continue;
+        let action = match app.startup_actions.pop_front() {
+            Some(action) => action,
+            None => {
+                let event = match first_event.take() {
+                    Some(event) => event,
+                    None if drain_ambient_events && event::poll(Duration::ZERO)? => event::read()?,
+                    None => break,
+                };
+                let Some(action) = consume_terminal_event(app, event) else {
+                    continue;
+                };
+                action
+            }
         };
         state_changed = true;
 
@@ -3328,6 +3635,7 @@ async fn process_terminal_events(
                 Ok(()) => {
                     *events = runtime.session.subscribe();
                     app.reset_for_new_conversation();
+                    app.plan_mode = false;
                     app.set_session_id(runtime.session.id().to_string());
                     app.set_skill_selection(runtime.active_skill_selection.clone());
                     app.add_diagnostic("new conversation started");
@@ -3393,7 +3701,214 @@ async fn process_terminal_events(
                 app.add_local_output_lines(status_detail_lines(app));
             }
             UiAction::LocalCommandError(message) => {
-                app.add_local_output(message);
+                app.add_local_output_lines(
+                    message
+                        .lines()
+                        .map(|line| Line::from(sanitize_plain(line)))
+                        .collect(),
+                );
+            }
+            UiAction::Interrupt => match runtime.session.abort().await {
+                Ok(()) => app.add_local_output("Interrupted by user"),
+                Err(error) => app.add_local_output(format!("could not interrupt: {error}")),
+            },
+            UiAction::SetPlanMode(on) => match runtime.set_plan_mode(on).await {
+                Ok(()) => app.plan_mode = on,
+                Err(error) => app.add_local_output(format!("could not change mode: {error}")),
+            },
+            UiAction::PlanModeChanged(on) => app.plan_mode = on,
+            UiAction::AddDir(directory) => {
+                app.add_local_command(format!("/add-dir {directory}").trim_end());
+                if directory.is_empty() {
+                    app.add_local_output("Usage: /add-dir <path>");
+                } else {
+                    app.set_reconnecting(true);
+                    let result =
+                        Box::pin(runtime.add_directory(std::path::Path::new(&directory))).await;
+                    app.set_reconnecting(false);
+                    *events = runtime.session.subscribe();
+                    app.set_session_id(runtime.session.id().to_string());
+                    match result {
+                        Ok(path) => app.add_local_output(format!(
+                            "Added {} as a working directory",
+                            path.display()
+                        )),
+                        Err(error) => {
+                            app.add_local_output(format!("could not add directory: {error}"))
+                        }
+                    }
+                }
+            }
+            UiAction::CopyLast => {
+                app.add_local_command("/copy");
+                match runtime.last_response().await {
+                    Some(text) => {
+                        // OSC 52 asks the terminal to set the system clipboard.
+                        let _ = io::Write::write_all(
+                            &mut io::stdout(),
+                            format!("\x1b]52;c;{}\x07", base64(text.as_bytes())).as_bytes(),
+                        );
+                        app.add_local_output("Copied the last response to the clipboard.");
+                    }
+                    None => app.add_local_output("No response to copy yet."),
+                }
+            }
+            UiAction::ShowDiff => {
+                app.add_local_command("/diff");
+                let output = std::process::Command::new("git")
+                    .args(["-c", "color.ui=never", "diff", "HEAD", "--stat"])
+                    .current_dir(&runtime.working_directory)
+                    .output();
+                let text = match output {
+                    Ok(output) if output.status.success() => {
+                        let text = String::from_utf8_lossy(&output.stdout)
+                            .trim_end()
+                            .to_string();
+                        if text.is_empty() {
+                            "No uncommitted changes.".to_string()
+                        } else {
+                            text
+                        }
+                    }
+                    Ok(output) => String::from_utf8_lossy(&output.stderr).trim().to_string(),
+                    Err(error) => format!("could not run git: {error}"),
+                };
+                app.add_local_output_lines(
+                    text.lines()
+                        .map(|l| Line::from(sanitize_plain(l)))
+                        .collect(),
+                );
+            }
+            UiAction::Logout => {
+                app.add_local_command("/logout");
+                match runtime.logout().await {
+                    Ok(message) => app.add_local_output(message),
+                    Err(error) => app.add_local_output(format!("could not sign out: {error}")),
+                }
+            }
+            UiAction::ShowPermissions => {
+                app.add_local_command("/permissions");
+                let lines = runtime.permission_summary();
+                app.add_local_output_lines(
+                    lines
+                        .iter()
+                        .map(|l| Line::from(sanitize_plain(l)))
+                        .collect(),
+                );
+            }
+            UiAction::ShowHooks => {
+                app.add_local_command("/hooks");
+                let lines = runtime
+                    .claude_hooks
+                    .as_ref()
+                    .map(|hooks| hooks.describe())
+                    .unwrap_or_else(
+                        || vec!["No hooks configured in Claude settings files.".into()],
+                    );
+                app.add_local_output_lines(
+                    lines
+                        .iter()
+                        .map(|l| Line::from(sanitize_plain(l)))
+                        .collect(),
+                );
+            }
+            UiAction::Export(file) => {
+                app.add_local_command(format!("/export {file}").trim_end());
+                let file = if file.is_empty() {
+                    format!(
+                        "conversation-{}.md",
+                        &runtime.session.id().to_string()[..8.min(runtime.session.id().len())]
+                    )
+                } else {
+                    file
+                };
+                match runtime.export(std::path::Path::new(&file)).await {
+                    Ok(path) => {
+                        app.add_local_output(format!("Conversation exported to {}", path.display()))
+                    }
+                    Err(error) => app.add_local_output(format!("could not export: {error}")),
+                }
+            }
+            UiAction::ListMcp => {
+                app.add_local_command("/mcp");
+                let servers = runtime.mcp_servers();
+                if servers.is_empty() {
+                    app.add_local_output(
+                        "No MCP servers configured (.mcp.json, ~/.claude.json, --mcp-config).",
+                    );
+                } else {
+                    app.add_local_output_lines(
+                        servers
+                            .iter()
+                            .map(|(name, server)| {
+                                let kind = match server {
+                                    github_copilot_sdk::types::McpServerConfig::Stdio(_) => "stdio",
+                                    github_copilot_sdk::types::McpServerConfig::Http(_) => "http",
+                                    github_copilot_sdk::types::McpServerConfig::Sse(_) => "sse",
+                                    _ => "other",
+                                };
+                                Line::from(sanitize_plain(&format!("{name} · {kind}")))
+                            })
+                            .collect(),
+                    );
+                }
+            }
+            UiAction::Shell(command) => {
+                runtime.mark_conversation_started();
+                let request = github_copilot_sdk::rpc::ShellExecuteUserRequestedRequest {
+                    command,
+                    request_id: github_copilot_sdk::types::RequestId::new(format!(
+                        "picopilot-shell-{}",
+                        app.entries.len()
+                    )),
+                };
+                app.add_local_command(&format!("!{}", request.command));
+                match runtime
+                    .session
+                    .rpc()
+                    .shell()
+                    .execute_user_requested(request)
+                    .await
+                {
+                    Ok(result) => {
+                        let text = result.error.unwrap_or(result.output);
+                        let text = if text.trim().is_empty() {
+                            "(No output)".to_string()
+                        } else {
+                            text
+                        };
+                        app.add_local_output_lines(
+                            text.trim_end()
+                                .lines()
+                                .map(|line| Line::from(sanitize_plain(line)))
+                                .collect(),
+                        );
+                    }
+                    Err(error) => app.add_local_output(format!("could not run command: {error}")),
+                }
+            }
+            UiAction::Compact(instructions) => {
+                app.add_local_command(format!("/compact {instructions}").trim_end());
+                if let Some(hooks) = runtime.claude_hooks.clone() {
+                    hooks
+                        .pre_compact(runtime.session.id().as_ref(), "manual", &instructions)
+                        .await;
+                }
+                let request = github_copilot_sdk::rpc::HistoryCompactRequest {
+                    custom_instructions: (!instructions.is_empty()).then_some(instructions),
+                    trigger: Some(github_copilot_sdk::rpc::HistoryCompactRequestTrigger::Manual),
+                    ..Default::default()
+                };
+                match runtime
+                    .session
+                    .rpc()
+                    .history()
+                    .compact_with_params(request)
+                    .await
+                {
+                    Ok(_) => app.add_local_output("Conversation compacted."),
+                    Err(error) => app.add_local_output(format!("could not compact: {error}")),
+                }
             }
             UiAction::LoadUsage | UiAction::LoadUsageCommand => {
                 Box::pin(refresh_status_cost(app, runtime, events)).await?;
@@ -3407,6 +3922,7 @@ async fn process_terminal_events(
             UiAction::Resume(session_id) => match Box::pin(runtime.resume(session_id)).await {
                 Ok(history) => {
                     *events = runtime.session.subscribe();
+                    app.plan_mode = false;
                     app.replace_history(&history);
                     app.set_session_id(runtime.session.id().to_string());
                     app.set_toolset(runtime.active_toolset);
@@ -3602,7 +4118,8 @@ async fn process_terminal_events(
                 }
                 app.add_user_message(prompt.clone());
                 runtime.mark_conversation_started();
-                match runtime.session.send(prompt).await {
+                let message = crate::runtime::prompt_message(prompt, &runtime.working_directory);
+                match runtime.session.send(message).await {
                     Ok(_) => app.set_fleet_active(false),
                     Err(error) if error.is_transport_failure() => {
                         Box::pin(recover_connection(app, runtime, events)).await?;
@@ -3911,11 +4428,21 @@ fn footer_warning_stacked(app: &App, width: u16) -> bool {
         || display_width(&warning) + display_width(&context_footer_text(app)) + 3 > width as usize
 }
 
+const PLAN_MODE_HINT: &str = "  ⏸ plan mode on (shift+tab to cycle)";
+
+fn idle_hint(app: &App) -> &'static str {
+    if app.plan_mode {
+        PLAN_MODE_HINT
+    } else {
+        "  / for commands"
+    }
+}
+
 fn footer_left_text(app: &App) -> Option<&'static str> {
     if app.status.busy {
         Some("  esc to interrupt")
     } else if app.input().is_empty() {
-        Some("  / for commands")
+        Some(idle_hint(app))
     } else {
         None
     }
@@ -5258,7 +5785,7 @@ fn live_context_footer(app: &App, area: Rect, usage: &UsageSnapshot) -> Paragrap
         }
     }
     if active.is_empty() && app.input().is_empty() {
-        let hint = "  / for commands";
+        let hint = idle_hint(app);
         if display_width(&left) + display_width(hint) <= left_budget {
             left.push_str(hint);
         } else if left.is_empty() {
@@ -11233,11 +11760,48 @@ mod tests {
     }
 
     #[test]
+    fn base64_matches_the_standard_alphabet() {
+        assert_eq!(super::base64(b""), "");
+        assert_eq!(super::base64(b"f"), "Zg==");
+        assert_eq!(super::base64(b"fo"), "Zm8=");
+        assert_eq!(super::base64(b"foo"), "Zm9v");
+        assert_eq!(
+            super::base64("héllo wörld".as_bytes()),
+            "aMOpbGxvIHfDtnJsZA=="
+        );
+    }
+
+    #[test]
+    fn up_and_down_recall_submitted_prompts() {
+        let mut app = App::new(None);
+        for prompt in ["first", "second"] {
+            for character in prompt.chars() {
+                app.push_input(character);
+            }
+            app.take_input();
+        }
+        app.push_input('x');
+        app.take_input();
+        app.move_input_up();
+        assert_eq!(app.input(), "x");
+        app.move_input_up();
+        assert_eq!(app.input(), "second");
+        app.move_input_up();
+        app.move_input_up();
+        assert_eq!(app.input(), "first");
+        app.move_input_down();
+        assert_eq!(app.input(), "second");
+        app.move_input_down();
+        app.move_input_down();
+        assert_eq!(app.input(), "");
+    }
+
+    #[test]
     fn context_warning_is_retained_with_completion_and_picker_when_it_fits() {
         let mut completion = app_with_context_warning();
         completion.push_input('/');
         let completion_rows = rendered_rows(&completion, 100, 14);
-        assert!(completion_rows.iter().any(|row| row.contains("/status")));
+        assert!(completion_rows.iter().any(|row| row.contains("/agent")));
         assert!(completion_rows
             .iter()
             .any(|row| row.contains("until auto-compact")));

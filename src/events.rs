@@ -412,13 +412,15 @@ pub fn event_update(event: &SessionEvent) -> Option<EventUpdate> {
                 content: data.partial_output,
                 agent_id,
             }),
-        "tool.shell_output" => event
-            .typed_data::<ToolShellOutputData>()
-            .map(|data| EventUpdate::ToolOutput {
-                tool_call_id: data.tool_call_id,
-                content: data.text,
-                agent_id,
-            }),
+        "tool.shell_output" => {
+            event
+                .typed_data::<ToolShellOutputData>()
+                .map(|data| EventUpdate::ToolOutput {
+                    tool_call_id: data.tool_call_id,
+                    content: data.text,
+                    agent_id,
+                })
+        }
         "tool.execution_progress" => {
             event
                 .typed_data::<ToolExecutionProgressData>()

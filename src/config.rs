@@ -22,6 +22,15 @@ pub(crate) fn installed_copilot_cli() -> Option<PathBuf> {
     find_copilot_on_path(std::env::var_os("PATH")?.as_os_str())
 }
 
+/// The Copilot CLI to hand `/login` to: `COPILOT_CLI_PATH`, else `copilot` on `PATH`.
+pub(crate) fn copilot_program() -> String {
+    std::env::var("COPILOT_CLI_PATH")
+        .ok()
+        .filter(|path| Path::new(path).is_file())
+        .or_else(|| installed_copilot_cli().map(|path| path.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "copilot".to_string())
+}
+
 pub(crate) fn uses_bundled_runtime() -> bool {
     installed_copilot_cli().is_none()
         && !std::env::var_os("COPILOT_CLI_PATH").is_some_and(|path| Path::new(&path).is_file())
@@ -40,25 +49,106 @@ fn find_copilot_on_path(path: &std::ffi::OsStr) -> Option<PathBuf> {
     })
 }
 
-pub(crate) fn system_message_config() -> SystemMessageConfig {
+pub(crate) fn system_message_config_with(append: Option<&str>) -> SystemMessageConfig {
     SystemMessageConfig::new()
         .with_mode("replace")
-        .with_content("")
+        .with_content(append.unwrap_or_default())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum OutputFormat {
+    Text,
+    Json,
+    #[value(name = "stream-json")]
+    StreamJson,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum PermissionMode {
+    /// Ask before shell, task, and out-of-project writes
+    Default,
+    /// Same as default: project edits are already accepted automatically
+    #[value(name = "acceptEdits")]
+    AcceptEdits,
+    /// Plan without making changes
+    Plan,
+    /// Approve everything without asking
+    #[value(name = "bypassPermissions")]
+    BypassPermissions,
 }
 
 #[derive(Debug, Clone, Parser, PartialEq, Eq)]
 #[command(
     name = "picopilot",
     version,
-    about = "A minimalist Copilot coding agent",
-    after_help = "In a session: /context shows usage; /context all adds source details. Ctrl+U opens /context. PageUp/PageDown scroll; Esc closes."
+    about = "A minimalist Copilot coding agent. Starts an interactive session by default; use -p for non-interactive output.",
+    after_help = "In a session: /help lists commands; /context shows usage; /context all adds source details. Esc interrupts; Ctrl+C exits."
 )]
 pub struct AppConfig {
-    #[arg(value_name = "PROJECT", conflicts_with = "project")]
-    pub project_path: Option<PathBuf>,
+    /// Your prompt
+    #[arg(value_name = "PROMPT")]
+    pub prompt: Option<String>,
 
-    #[arg(long, value_name = "PROJECT", conflicts_with = "project_path")]
+    /// Project directory (defaults to the current directory)
+    #[arg(long, value_name = "DIR")]
     pub project: Option<PathBuf>,
+
+    /// Print the response and exit (prompt from argument and/or stdin)
+    #[arg(short, long)]
+    pub print: bool,
+
+    /// Output format with --print
+    #[arg(long, value_enum, default_value = "text")]
+    pub output_format: OutputFormat,
+
+    /// Continue the most recent conversation in this directory
+    #[arg(short = 'c', long = "continue")]
+    pub continue_session: bool,
+
+    /// Resume a conversation by session ID
+    #[arg(
+        short,
+        long,
+        value_name = "SESSION_ID",
+        conflicts_with = "continue_session"
+    )]
+    pub resume: Option<String>,
+
+    /// Model for this session (overrides the remembered default)
+    #[arg(long)]
+    pub model: Option<String>,
+
+    /// Append text to the (empty) system prompt
+    #[arg(long, value_name = "PROMPT")]
+    pub append_system_prompt: Option<String>,
+
+    /// Built-in tools: "default", "" for none, or names like "Bash,Read,Edit"
+    #[arg(long, value_name = "TOOLS")]
+    pub tools: Option<String>,
+
+    /// Tools to allow without asking, e.g. "Bash(git log:*)" "Edit"
+    #[arg(long = "allowedTools", alias = "allowed-tools", value_name = "RULES", num_args = 1..)]
+    pub allowed_tools: Vec<String>,
+
+    /// Tools to deny, e.g. "Bash(rm:*)"
+    #[arg(long = "disallowedTools", alias = "disallowed-tools", value_name = "RULES", num_args = 1..)]
+    pub disallowed_tools: Vec<String>,
+
+    /// Additional directories the agent may access and edit
+    #[arg(long, value_name = "DIR", num_args = 1..)]
+    pub add_dir: Vec<PathBuf>,
+
+    /// Load MCP servers from JSON files (Claude `{"mcpServers": {...}}` format)
+    #[arg(long, value_name = "FILE", num_args = 1..)]
+    pub mcp_config: Vec<PathBuf>,
+
+    /// Permission mode for the session
+    #[arg(long, value_enum, default_value = "default")]
+    pub permission_mode: PermissionMode,
+
+    /// Approve every tool permission request without asking
+    #[arg(long)]
+    pub dangerously_skip_permissions: bool,
 
     #[arg(long, env = "PICOPILOT_REDUCED_MOTION")]
     pub reduced_motion: bool,
@@ -70,15 +160,32 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
+    pub fn approves_everything(&self) -> bool {
+        self.dangerously_skip_permissions
+            || self.permission_mode == PermissionMode::BypassPermissions
+    }
+
+    /// Settings-file rules (`~/.claude`, project `.claude`) plus `--allowedTools`/`--disallowedTools`.
+    pub fn permission_rules(&self, project: &Path) -> crate::rules::PermissionRules {
+        use crate::rules::{split_rule_list, PermissionRules, RuleDecision};
+        let home = crate::settings::home_dir();
+        let mut rules = PermissionRules::load_settings(project, home.as_deref());
+        rules.add(RuleDecision::Allow, split_rule_list(&self.allowed_tools));
+        rules.add(RuleDecision::Deny, split_rule_list(&self.disallowed_tools));
+        rules
+    }
+
+    pub fn starts_in_plan_mode(&self) -> bool {
+        self.permission_mode == PermissionMode::Plan
+    }
+
     pub fn working_directory(&self) -> Result<PathBuf, std::io::Error> {
         let current_directory = std::env::current_dir()?;
-        Ok(
-            match self.project.as_deref().or(self.project_path.as_deref()) {
-                Some(project) if project.is_absolute() => project.to_path_buf(),
-                Some(project) => current_directory.join(project),
-                None => current_directory,
-            },
-        )
+        Ok(match self.project.as_deref() {
+            Some(project) if project.is_absolute() => project.to_path_buf(),
+            Some(project) => current_directory.join(project),
+            None => current_directory,
+        })
     }
 
     pub fn client_options_in(&self, working_directory: &Path) -> ClientOptions {
@@ -110,7 +217,9 @@ impl AppConfig {
             .with_streaming(true)
             .with_available_tools(toolset.available_tools())
             .with_excluded_tools(EXCLUDED_TOOLS.iter().copied())
-            .with_system_message(system_message_config());
+            .with_system_message(system_message_config_with(
+                self.append_system_prompt.as_deref(),
+            ));
         crate::agents::configure_session(&mut session);
         if let Some(registry) = registry {
             session = session
@@ -176,7 +285,7 @@ mod tests {
     use crate::provider::ProviderRegistry;
     use crate::toolset::Toolset;
 
-    use super::{system_message_config, AppConfig};
+    use super::{system_message_config_with, AppConfig};
 
     #[test]
     fn parses_the_configure_flag() {
@@ -195,11 +304,24 @@ mod tests {
     }
 
     #[test]
-    fn rejects_the_removed_model_flag() {
-        let error = AppConfig::try_parse_from(["picopilot", "--model", "gpt-5"])
-            .expect_err("--model was removed in favor of the config file");
+    fn parses_claude_style_flags() {
+        let config = AppConfig::try_parse_from([
+            "picopilot",
+            "-p",
+            "hello",
+            "--output-format",
+            "json",
+            "-c",
+            "--model",
+            "gpt-5",
+            "--dangerously-skip-permissions",
+        ])
+        .expect("claude-style flags should parse");
 
-        assert!(error.to_string().contains("unexpected argument"));
+        assert!(config.print && config.continue_session && config.dangerously_skip_permissions);
+        assert_eq!(config.prompt.as_deref(), Some("hello"));
+        assert_eq!(config.output_format, super::OutputFormat::Json);
+        assert_eq!(config.model.as_deref(), Some("gpt-5"));
     }
 
     #[test]
@@ -229,18 +351,6 @@ mod tests {
     }
 
     #[test]
-    fn parses_a_positional_project_path() {
-        let config = AppConfig::try_parse_from(["picopilot", "projects/demo"])
-            .expect("a positional project path should parse");
-
-        assert_eq!(
-            config.project_path.as_deref(),
-            Some(Path::new("projects/demo"))
-        );
-        assert!(config.project.is_none());
-    }
-
-    #[test]
     fn parses_and_resolves_the_named_project_path() {
         let config = AppConfig::try_parse_from(["picopilot", "--project", "projects/demo"])
             .expect("the named project path should parse");
@@ -249,7 +359,6 @@ mod tests {
             .join("projects/demo");
 
         assert_eq!(config.working_directory().unwrap(), expected);
-        assert!(config.project_path.is_none());
     }
 
     #[test]
@@ -271,19 +380,6 @@ mod tests {
             Some(directory.join(name))
         );
         std::fs::remove_dir_all(directory).unwrap();
-    }
-
-    #[test]
-    fn rejects_both_project_path_forms() {
-        let error = AppConfig::try_parse_from([
-            "picopilot",
-            "projects/demo",
-            "--project",
-            "projects/other",
-        ])
-        .expect_err("the positional and named project paths should conflict");
-
-        assert!(error.to_string().contains("cannot be used with"));
     }
 
     #[test]
@@ -396,7 +492,7 @@ mod tests {
 
     #[test]
     fn replaces_the_system_message_with_empty_content() {
-        let config = system_message_config();
+        let config = system_message_config_with(None);
         assert_eq!(config.mode.as_deref(), Some("replace"));
         assert_eq!(config.content.as_deref(), Some(""));
         assert!(config.sections.is_none());

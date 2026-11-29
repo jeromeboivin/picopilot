@@ -27,37 +27,73 @@ A minimalist Rust coding agent built on the GitHub Copilot SDK.
 
 ## Command-line usage
 
-picopilot uses the process's current directory as the project directory by
-default. Specify a project directory either as the positional `PROJECT`
-argument:
+picopilot follows the `claude` CLI. The current directory is the project
+unless `--project DIR` is given.
 
 ```text
-picopilot PROJECT
-cargo run -- PROJECT
+picopilot                         interactive session
+picopilot "query"                 interactive session with an initial prompt
+picopilot -p "query"              print the answer and exit
+cat file | picopilot -p "query"   piped stdin is prepended to the prompt
+picopilot -c                      continue the latest conversation here
+picopilot -r SESSION_ID "query"   resume a specific conversation
 ```
-
-or with the explicit `--project` option:
-
-```text
-picopilot --project PROJECT
-cargo run -- --project PROJECT
-```
-
-Relative project paths are resolved from the directory where picopilot is
-started. The positional argument and `--project` cannot be used together.
-
-The available startup options are:
 
 | Option | Description |
 | --- | --- |
-| `PROJECT` | Project directory, positional form |
-| `--project PROJECT` | Project directory, explicit form |
-| `--model MODEL` | Select the initial model |
-| `--reasoning-effort EFFORT` | Set the initial reasoning effort |
-| `--context-tier TIER` | Set the initial context tier |
-| `--provider-url URL` | Add an OpenAI-compatible model provider |
-| `--provider-name NAME` | Name the provider (requires `--provider-url`) |
-| `--provider-wire-api API` | Select `completions` or `responses` (requires `--provider-url`) |
+| `-p`, `--print` | Non-interactive: print the final answer and exit (exit code 1 on error) |
+| `--output-format text\|json\|stream-json` | With `-p`; `json` prints a `{"type":"result",...}` object with `usage`; `stream-json` adds `system`/`assistant` lines first |
+| `-c`, `--continue` | Continue the most recent conversation in this directory |
+| `-r`, `--resume ID` | Resume a conversation by session ID |
+| `--model MODEL` | Model for this run (overrides the remembered default) |
+| `--append-system-prompt TEXT` | Text for the otherwise empty system prompt |
+| `--permission-mode MODE` | `default` (= `acceptEdits`: project edits are automatic), `plan` (plan without changes), `bypassPermissions` |
+| `--dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions`. Without it, `-p` denies requests that need confirmation |
+| `--allowedTools RULES...` | Allow without asking, Claude syntax: `Bash(git log:*)`, `Bash(npm test *)`, `Edit`, `Read(./docs/**)` |
+| `--disallowedTools RULES...` | Deny matching requests; deny wins over allow and over bypass mode |
+| `--mcp-config FILE...` | Load MCP servers from Claude-format `{"mcpServers": {...}}` files |
+| `--tools LIST` | `default`, `all`, `""` (none), or names such as `Bash,Read,Edit` (Claude names map to Copilot tools) |
+| `--add-dir DIR...` | Extra directories the agent may access and edit |
+| `--project DIR` | Project directory |
+| `--configure` | Run the provider setup wizard and exit |
+
+### Claude Code settings compatibility
+
+picopilot reads Claude Code's files, in this order (later wins):
+`~/.claude/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`.
+
+- `permissions.allow` / `ask` / `deny`: rules in Claude syntax. Families are
+  `Bash`, `Edit`/`Write`, `Read`, `Task`/`Agent`, and `mcp__server` /
+  `mcp__server__tool`. Deny beats ask, ask beats allow. `ask` always prompts,
+  even in bypass mode (so `-p` denies it). Unmatched requests use picopilot's
+  own policy: project reads and edits are automatic; shell, task, MCP, and
+  out-of-project writes ask.
+- `env`: set for the runtime and its tools.
+- `model`: the default when `--model` is not given.
+- `hooks`: run by picopilot with Claude's semantics: input JSON on stdin
+  (`tool_name` uses Claude names such as `Bash`, `Write`), `CLAUDE_PROJECT_DIR`,
+  matchers (`Edit|Write`, `mcp__.*`), exit 2 to block with stderr as the reason,
+  JSON `decision`/`hookSpecificOutput` (`permissionDecision`,
+  `additionalContext`, `updatedInput`), and plain stdout as context for
+  `UserPromptSubmit`/`SessionStart`. Events: `PreToolUse`, `PostToolUse`,
+  `UserPromptSubmit`, `SessionStart`, `SessionEnd`, `Stop`, `SubagentStop`,
+  `Notification` (matchers `permission_prompt` when an approval is shown,
+  `idle_prompt` 60s after a turn ends), and `PreCompact` (`manual` before
+  `/compact`, `auto` before picopilot compacts between turns). `disableAllHooks` turns them off. When Claude hooks exist, the runtime's own
+  file-hook discovery is disabled so nothing runs twice; `.github/hooks` is kept.
+
+Auto-compaction follows `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (percent of the
+context window; default 80). With `PreCompact` hooks, picopilot compacts between
+turns at that level and runs the hook first; the runtime's own compaction moves
+to 94% as a mid-turn safety net, where an `auto` hook runs alongside it.
+
+MCP servers come from `~/.claude.json` and the project's `.mcp.json`
+(`mcpServers`, stdio or http) plus `--mcp-config`. `/mcp` lists them. Their
+tools cost context only when you configure them.
+
+Like Claude Code, an interactive session in a folder you have not trusted yet asks
+`Trust this folder? [y/N]` first; the answer is stored in the Copilot runtime's
+folder-trust list, shared with the Copilot CLI. `-p` does not ask.
 
 Use `picopilot --help` for the generated command reference.
 
@@ -81,6 +117,23 @@ Built-in commands are:
 | `/context all` | Adds available source totals, discrepancies, stale-state explanations, and explicit unavailable per-item costs. No estimates or invented savings. |
 | `/resume` | Opens the previous-conversation picker. Use `Up`/`Down` or `j`/`k` to select, `Enter` to load, or `Esc` to cancel. Takes no arguments. |
 | `/fleet PROMPT` | Starts a Fleet run for `PROMPT`. A non-empty prompt is required. |
+| `/clear` | Starts a new conversation (same as Ctrl+N). |
+| `/compact [instructions]` | Summarizes the conversation to free up context, optionally with focus instructions. |
+| `/model` | Opens the model picker (same as Ctrl+P). |
+| `/help` | Lists commands and shortcuts. |
+| `/init` | Asks the agent to write a concise `CLAUDE.md` for the project. |
+| `/mcp` | Lists configured MCP servers. |
+| `/permissions` | Shows the permission mode and active allow/ask/deny rules. |
+| `/hooks` | Lists configured Claude hooks. |
+| `/export [file]` | Saves the conversation as Markdown (default `conversation-<id>.md`). |
+| `/effort` | Opens the model picker, where reasoning effort is set. |
+| `/plan` | Toggles plan mode (same as Shift+Tab). |
+| `/add-dir PATH` | Lets the agent access and edit another directory (also `--add-dir`). |
+| `/copy` | Copies the last response to the clipboard (OSC 52 terminal clipboard). |
+| `/diff` | Shows uncommitted changes (`git diff HEAD --stat`). |
+| `/login` | Suspends picopilot and runs `copilot login`, then resumes. |
+| `/logout` | Signs the current account out of GitHub Copilot. |
+| `/exit` | Exits picopilot (`/quit` also works). |
 
 Use `Up`/`Down` to choose a completion, `Tab` to place it in the prompt while
 keeping any trailing arguments, `Enter` to run or send it, and `Esc` to close
@@ -212,7 +265,12 @@ list/read/write agent tools, `ask_user`, and `skill`; web search and web fetch
 are not enabled.
 
 New local-model conversations start with the shell only. New hosted-model
-conversations start with all tools. Before the first message, changing
+conversations start with every tool except `task` and its agent tools
+(`list_agents`, `read_agent`, `write_agent`): the `task` schema embeds the agent
+catalog and alone costs about 9.5K tokens, most of a fresh session's context.
+A "hi" in print mode measures about 1.8K input tokens by default, 12.2K with
+`--tools all`, and 35 with `--tools ""`. Enable `task` with `Ctrl+K` or
+`--tools all` when you need subagents. Before the first message, changing
 models recomputes that default unless tools were selected manually. After a
 conversation has history, model changes preserve the current tool selection.
 
@@ -230,7 +288,7 @@ cleared. Previous conversations remain available through the `/resume` command.
 
 When resuming a historical session, picopilot first reconnects with shell-only
 tools, then detects the stored model from usage metrics or model-change history.
-Known hosted models are expanded to all tools; local and unknown models
+Known hosted models are expanded to the default hosted tools; local and unknown models
 remain shell-only. Custom tool selections are not persisted across processes.
 Automatic transport recovery preserves the exact active selection.
 
@@ -281,7 +339,10 @@ The transcript uses the terminal's native scrollback. The terminal keeps mouse
 selection and clipboard handling, so drag-select and copy using the normal
 behavior of the VS Code or Windows Terminal window.
 
-Press `Ctrl+O` to expand transcript details such as reasoning and truncated
+`@path` in a prompt inlines that text file (first 2000 lines, as Claude does)
+or attaches that directory. `Up`/`Down` on the first/last line recall earlier prompts. Start a line with `!` to run a shell command directly; its output is shown and
+added to the conversation. Press `Shift+Tab` to toggle plan mode. Press `Esc`
+while a turn is running to interrupt it. Press `Ctrl+O` to expand transcript details such as reasoning and truncated
 tool output. Press `Esc` to return to the compact transcript view. Diagnostics
 remain hidden unless `Ctrl+I` is enabled.
 

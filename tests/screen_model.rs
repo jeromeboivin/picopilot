@@ -118,7 +118,7 @@ fn context_command_replaces_usage_and_ctrl_u_opens_the_same_view() {
         picopilot::tui::handle_key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         picopilot::tui::UiAction::LocalCommandError("Unknown command: /usage".into())
     );
-    type_input(&mut app, "/");
+    type_input(&mut app, "/co");
     let terminal = draw_startup(&app, 80, 22);
     assert!(terminal_text(&terminal).contains("/context"));
     assert!(!terminal_text(&terminal).contains("/usage"));
@@ -1780,10 +1780,8 @@ fn typing_slash_dismisses_startup_surface_while_showing_command_completion() {
     let output = terminal_text(&terminal);
     assert!(!output.contains("PICOPILOT.EXE"));
     assert!(!output.contains("Picopilot"));
-    assert!(output.contains("/fleet"));
-    assert!(output.contains("/resume"));
-    assert!(output.contains("/status"));
-    assert!(output.contains("/context"));
+    assert!(output.contains("/agent"));
+    assert!(output.contains("/clear"));
 }
 
 #[test]

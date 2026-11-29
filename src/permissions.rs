@@ -12,11 +12,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
 
+use crate::rules::{PermissionRules, RuleDecision, ToolFamily};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ApprovalCategory {
     Shell,
     Task,
     ExternalWrite,
+    /// A read or edit that an `ask` permission rule sends to the user.
+    File,
+    Mcp,
 }
 
 impl ApprovalCategory {
@@ -25,6 +30,8 @@ impl ApprovalCategory {
             Self::Shell => "shell",
             Self::Task => "task",
             Self::ExternalWrite => "external write",
+            Self::File => "file access",
+            Self::Mcp => "MCP tool",
         }
     }
 
@@ -78,7 +85,9 @@ impl TrustStore {
         match category {
             ApprovalCategory::Shell => trust.shell,
             ApprovalCategory::Task => trust.task,
-            ApprovalCategory::ExternalWrite => false,
+            ApprovalCategory::ExternalWrite | ApprovalCategory::File | ApprovalCategory::Mcp => {
+                false
+            }
         }
     }
 
@@ -93,7 +102,9 @@ impl TrustStore {
         match category {
             ApprovalCategory::Shell => trust.shell = true,
             ApprovalCategory::Task => trust.task = true,
-            ApprovalCategory::ExternalWrite => return Ok(()),
+            ApprovalCategory::ExternalWrite | ApprovalCategory::File | ApprovalCategory::Mcp => {
+                return Ok(())
+            }
         }
         fs::create_dir_all(&self.directory)?;
         let contents = serde_json::to_vec_pretty(trust).expect("trust state is serializable");
@@ -115,6 +126,8 @@ impl TrustStore {
 
 pub fn permission_handler(
     workspace_root: PathBuf,
+    approve_all: bool,
+    rules: PermissionRules,
 ) -> (
     Arc<dyn PermissionHandler>,
     mpsc::UnboundedReceiver<ApprovalRequest>,
@@ -122,6 +135,8 @@ pub fn permission_handler(
     let (requests, receiver) = mpsc::unbounded_channel();
     let handler = PermissionGate {
         workspace_root,
+        approve_all,
+        rules,
         requests,
         trust_store: TrustStore::new(default_trust_directory()),
     };
@@ -130,6 +145,8 @@ pub fn permission_handler(
 
 struct PermissionGate {
     workspace_root: PathBuf,
+    approve_all: bool,
+    rules: PermissionRules,
     requests: mpsc::UnboundedSender<ApprovalRequest>,
     trust_store: TrustStore,
 }
@@ -142,7 +159,38 @@ impl PermissionHandler for PermissionGate {
         _request_id: RequestId,
         data: PermissionRequestData,
     ) -> PermissionResult {
-        match classify_request(&data, &self.workspace_root) {
+        let mut forced_ask = false;
+        let decision = match rule_subject(&data, &self.workspace_root) {
+            Some((family, subject)) => match self.rules.decide(family, &subject) {
+                Some(RuleDecision::Deny) => {
+                    return PermissionResult::reject(Some(
+                        "denied by a permission rule".to_string(),
+                    ))
+                }
+                Some(RuleDecision::Allow) => return PermissionResult::approve_once(),
+                Some(RuleDecision::Ask) => {
+                    forced_ask = true;
+                    let category = match family {
+                        ToolFamily::Bash => ApprovalCategory::Shell,
+                        ToolFamily::Task => ApprovalCategory::Task,
+                        ToolFamily::Edit | ToolFamily::Read => ApprovalCategory::File,
+                        ToolFamily::Mcp => ApprovalCategory::Mcp,
+                    };
+                    PolicyDecision::Confirm {
+                        category,
+                        tool_name: first_string(&data.extra, &["toolName", "tool_name", "name"])
+                            .unwrap_or_else(|| category.label().to_string()),
+                        details: subject,
+                    }
+                }
+                None => classify_request(&data, &self.workspace_root),
+            },
+            None => classify_request(&data, &self.workspace_root),
+        };
+        if self.approve_all && !forced_ask {
+            return PermissionResult::approve_once();
+        }
+        match decision {
             PolicyDecision::Approve => PermissionResult::approve_once(),
             PolicyDecision::Deny(feedback) => PermissionResult::reject(Some(feedback)),
             PolicyDecision::Confirm {
@@ -150,7 +198,10 @@ impl PermissionHandler for PermissionGate {
                 tool_name,
                 details,
             } => {
-                if category.supports_trust() && self.trust_store.is_trusted(&session_id, category) {
+                if !forced_ask
+                    && category.supports_trust()
+                    && self.trust_store.is_trusted(&session_id, category)
+                {
                     return PermissionResult::approve_once();
                 }
 
@@ -192,6 +243,57 @@ impl PermissionHandler for PermissionGate {
             }
         }
     }
+}
+
+/// The rule family and subject (command, project-relative path, or task prompt) of a request.
+fn rule_subject(
+    data: &PermissionRequestData,
+    workspace_root: &Path,
+) -> Option<(ToolFamily, String)> {
+    let tool_name = first_string(&data.extra, &["toolName", "tool_name", "tool", "name"]);
+    let family = match data.kind {
+        Some(PermissionRequestKind::Mcp) => ToolFamily::Mcp,
+        Some(PermissionRequestKind::Shell) => ToolFamily::Bash,
+        Some(PermissionRequestKind::Write) => ToolFamily::Edit,
+        Some(PermissionRequestKind::Read) => ToolFamily::Read,
+        _ => {
+            let name = tool_name.as_deref()?;
+            if is_task_tool(name) {
+                ToolFamily::Task
+            } else {
+                ToolFamily::of(name).or_else(|| {
+                    let lower = name.to_ascii_lowercase();
+                    (lower.contains("shell") || lower.contains("bash")).then_some(ToolFamily::Bash)
+                })?
+            }
+        }
+    };
+    let subject = match family {
+        ToolFamily::Mcp => mcp_subject(&data.extra),
+        ToolFamily::Bash => request_details(&data.extra, ApprovalCategory::Shell),
+        ToolFamily::Task => request_details(&data.extra, ApprovalCategory::Task),
+        ToolFamily::Edit | ToolFamily::Read => {
+            let path =
+                first_string(&data.extra, &["path", "filePath", "file_path"]).unwrap_or_default();
+            let path_buf = Path::new(&path);
+            path_buf
+                .strip_prefix(workspace_root)
+                .map(|relative| relative.to_string_lossy().replace('\\', "/"))
+                .unwrap_or(path)
+        }
+    };
+    Some((family, subject))
+}
+
+fn mcp_subject(extra: &Value) -> String {
+    let server = first_string(extra, &["serverName"]).unwrap_or_default();
+    let tool = first_string(extra, &["toolName"]).unwrap_or_default();
+    // The runtime namespaces tool names as `server-tool`; rules name the raw MCP tool.
+    let tool = tool
+        .strip_prefix(&format!("{server}-"))
+        .unwrap_or(&tool)
+        .to_string();
+    format!("{server}__{tool}")
 }
 
 enum PolicyDecision {
@@ -255,17 +357,23 @@ fn classify_request(data: &PermissionRequestData, workspace_root: &Path) -> Poli
                     details: request_details(&data.extra, ApprovalCategory::Task),
                     tool_name,
                 },
-                InferredPolicy::Confirm(ApprovalCategory::ExternalWrite) => {
-                    PolicyDecision::Confirm {
-                        category: ApprovalCategory::ExternalWrite,
-                        details: request_details(&data.extra, ApprovalCategory::ExternalWrite),
-                        tool_name,
-                    }
-                }
+                InferredPolicy::Confirm(
+                    category @ (ApprovalCategory::ExternalWrite
+                    | ApprovalCategory::File
+                    | ApprovalCategory::Mcp),
+                ) => PolicyDecision::Confirm {
+                    category,
+                    details: request_details(&data.extra, category),
+                    tool_name,
+                },
             }
         }
+        Some(PermissionRequestKind::Mcp) => PolicyDecision::Confirm {
+            category: ApprovalCategory::Mcp,
+            details: mcp_subject(&data.extra).replace("__", " · "),
+            tool_name,
+        },
         Some(PermissionRequestKind::Url)
-        | Some(PermissionRequestKind::Mcp)
         | Some(PermissionRequestKind::CustomTool)
         | Some(PermissionRequestKind::Memory)
         | Some(PermissionRequestKind::Hook) => {
@@ -316,9 +424,29 @@ fn request_details(extra: &Value, category: ApprovalCategory) -> String {
     let keys = match category {
         ApprovalCategory::Shell => ["fullCommandText", "command", "cmd", "script"],
         ApprovalCategory::Task => ["prompt", "description", "task", "agentName"],
-        ApprovalCategory::ExternalWrite => ["path", "filePath", "file_path", "description"],
+        ApprovalCategory::ExternalWrite | ApprovalCategory::File => {
+            ["path", "filePath", "file_path", "description"]
+        }
+        ApprovalCategory::Mcp => ["serverName", "toolName", "toolTitle", "name"],
     };
     first_string(extra, &keys).unwrap_or_else(|| "details unavailable".to_string())
+}
+
+/// Directories granted with `--add-dir`/`/add-dir`; writes there are treated like project writes.
+static EXTRA_ROOTS: std::sync::RwLock<Vec<PathBuf>> = std::sync::RwLock::new(Vec::new());
+
+pub fn add_root(directory: PathBuf) {
+    let mut roots = EXTRA_ROOTS.write().expect("extra roots lock poisoned");
+    if !roots.contains(&directory) {
+        roots.push(directory);
+    }
+}
+
+pub fn extra_roots() -> Vec<PathBuf> {
+    EXTRA_ROOTS
+        .read()
+        .expect("extra roots lock poisoned")
+        .clone()
 }
 
 fn write_paths_are_safe(extra: &Value, workspace_root: &Path) -> bool {
@@ -335,9 +463,13 @@ fn write_paths_are_safe(extra: &Value, workspace_root: &Path) -> bool {
         &mut paths,
     );
     !paths.is_empty()
-        && paths
-            .iter()
-            .all(|path| is_within_workspace(workspace_root, Path::new(path)))
+        && paths.iter().all(|path| {
+            let path = Path::new(path);
+            is_within_workspace(workspace_root, path)
+                || extra_roots()
+                    .iter()
+                    .any(|root| is_within_workspace(root, path))
+        })
 }
 
 fn is_within_workspace(workspace_root: &Path, path: &Path) -> bool {
@@ -479,7 +611,11 @@ mod tests {
 
     #[tokio::test]
     async fn auto_approves_read_requests_without_waiting_for_the_ui() {
-        let (handler, mut requests) = permission_handler(std::env::current_dir().unwrap());
+        let (handler, mut requests) = permission_handler(
+            std::env::current_dir().unwrap(),
+            false,
+            crate::rules::PermissionRules::default(),
+        );
         let request = PermissionRequestData {
             kind: Some(PermissionRequestKind::Read),
             extra: json!({ "path": "src/lib.rs" }),
@@ -501,7 +637,11 @@ mod tests {
     #[tokio::test]
     async fn auto_approves_writes_inside_the_workspace() {
         let workspace = std::env::current_dir().unwrap();
-        let (handler, mut requests) = permission_handler(workspace.clone());
+        let (handler, mut requests) = permission_handler(
+            workspace.clone(),
+            false,
+            crate::rules::PermissionRules::default(),
+        );
         let request = PermissionRequestData {
             kind: Some(PermissionRequestKind::Write),
             extra: json!({
@@ -571,7 +711,11 @@ mod tests {
 
     #[tokio::test]
     async fn rejects_unsupported_permission_categories() {
-        let (handler, mut requests) = permission_handler(std::env::current_dir().unwrap());
+        let (handler, mut requests) = permission_handler(
+            std::env::current_dir().unwrap(),
+            false,
+            crate::rules::PermissionRules::default(),
+        );
         let result = handler
             .handle(
                 SessionId::from("session-url"),
@@ -759,6 +903,8 @@ mod tests {
     ) {
         let (requests, receiver) = mpsc::unbounded_channel();
         let gate = PermissionGate {
+            approve_all: false,
+            rules: crate::rules::PermissionRules::default(),
             workspace_root: std::env::current_dir().unwrap(),
             requests,
             trust_store: TrustStore::new(directory),
