@@ -65,9 +65,9 @@ pub enum OutputFormat {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum PermissionMode {
-    /// Ask before shell, task, and out-of-project writes
+    /// Ask before project edits (showing the diff), shell, task, and out-of-project writes
     Default,
-    /// Same as default: project edits are already accepted automatically
+    /// Like default, but project edits are accepted without asking
     #[value(name = "acceptEdits")]
     AcceptEdits,
     /// Plan without making changes
