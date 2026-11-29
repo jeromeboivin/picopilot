@@ -175,7 +175,9 @@ its parents. Set them permanently with `minimal_prompt: true` and
 **Skills** are discovered from `.agents/skills`, `.github/skills` and
 `.claude/skills`, in the project and in your home directory (plus
 `~/.copilot/skills` and VS Code's `chat.agentSkillsLocations`). They are off by
-default: enable them per conversation with `Ctrl+S`.
+default: enable them per conversation with `Ctrl+S`, or by typing `/skill-name`.
+While any skill is enabled, the `skill` tool that loads them is added to the
+tools automatically.
 
 **Agents** come from `~/.copilot/agents/`, the project's `.github/agents/`, and
 `~/.agents/agents/`. Restart picopilot after adding one. Delegating to custom

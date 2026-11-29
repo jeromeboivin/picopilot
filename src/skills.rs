@@ -227,12 +227,24 @@ impl SkillSelection {
         config.skills.enabled = Some(!self.is_empty());
         config.skills.directories = Some(catalog.skill_directories());
         config.skills.disabled_skills = Some(disabled_skill_names(catalog, self));
+        self.allow_skill_tool(config.tools.available_tools.as_mut());
     }
 
     pub fn apply_resume_config(&self, catalog: &SkillCatalog, config: &mut ResumeSessionOptions) {
         config.skills.enabled = Some(!self.is_empty());
         config.skills.directories = Some(catalog.skill_directories());
         config.skills.disabled_skills = Some(disabled_skill_names(catalog, self));
+        self.allow_skill_tool(config.tools.available_tools.as_mut());
+    }
+
+    /// Enabled skills reach the model only through the `skill` tool, which the default toolset
+    /// leaves out, so it joins the tool allowlist while any skill is enabled.
+    fn allow_skill_tool(&self, available_tools: Option<&mut Vec<String>>) {
+        if let Some(tools) = available_tools.filter(|_| !self.is_empty()) {
+            if !tools.iter().any(|tool| tool == "skill") {
+                tools.push("skill".to_string());
+            }
+        }
     }
 }
 
@@ -859,8 +871,24 @@ mod tests {
             Some(vec!["not-selected".to_string()])
         );
 
+        let lean = || Some(vec!["bash".to_string(), "view".to_string()]);
+        let mut session = CreateSessionOptions::default();
+        session.tools.available_tools = lean();
+        selection.apply_session_config(&catalog, &mut session);
+        assert_eq!(
+            session.tools.available_tools.as_deref(),
+            Some(&["bash".to_string(), "view".to_string(), "skill".to_string()][..])
+        );
+        let mut resume = ResumeSessionOptions::new(SessionId::from("session-1"));
+        resume.tools.available_tools = lean();
+        selection.apply_resume_config(&catalog, &mut resume);
+        selection.apply_resume_config(&catalog, &mut resume);
+        assert_eq!(resume.tools.available_tools.as_ref().map(Vec::len), Some(3));
+
         let mut empty_session = CreateSessionOptions::default();
+        empty_session.tools.available_tools = lean();
         SkillSelection::none().apply_session_config(&catalog, &mut empty_session);
+        assert_eq!(empty_session.tools.available_tools, lean());
         assert_eq!(empty_session.skills.enabled, Some(false));
         assert_eq!(
             empty_session.skills.disabled_skills,
