@@ -2666,7 +2666,7 @@ async fn connect_inner(
     let working_directory = config
         .working_directory()
         .map_err(StartupError::CurrentDirectory)?;
-    let skill_catalog = SkillCatalog::discover(&working_directory);
+    let mut skill_catalog = SkillCatalog::discover(&working_directory);
     let active_skill_selection = SkillSelection::none();
     let (permission_handler, permission_requests) = permission_handler(
         working_directory.clone(),
@@ -2679,6 +2679,8 @@ async fn connect_inner(
         .await
         .map_err(StartupError::Client)?;
     let hosted_models = client.list_models().await.map_err(StartupError::Client)?;
+    skill_catalog
+        .hide_unlisted(runtime_skill_names(&client, &working_directory, &skill_catalog).await);
     let (provider_registry, mut startup_banners) =
         discover_provider_registry(&provider_config.providers).await;
     if crate::config::uses_bundled_runtime() {
@@ -2790,6 +2792,30 @@ async fn connect_inner(
         enabled_mcp_servers: Default::default(),
         runtime_compaction_threshold,
     })
+}
+
+/// Every skill the runtime would offer in `working_directory`, including Copilot's built-in
+/// ones, or none if it cannot tell.
+async fn runtime_skill_names(
+    client: &Client,
+    working_directory: &Path,
+    catalog: &SkillCatalog,
+) -> Vec<String> {
+    let request = copilot_sdk::rpc::SkillsDiscoverRequest {
+        project_paths: Some(vec![working_directory.to_string_lossy().into_owned()]),
+        skill_directories: Some(
+            catalog
+                .skill_directories()
+                .iter()
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect(),
+        ),
+        ..Default::default()
+    };
+    match client.rpc().skills().discover(request).await {
+        Ok(list) => list.skills.into_iter().map(|skill| skill.name).collect(),
+        Err(_) => Vec::new(),
+    }
 }
 
 /// Claude-compatible session additions shared by create, resume, and replace: hooks, the

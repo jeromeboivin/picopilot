@@ -54,6 +54,9 @@ pub struct SkillCatalog {
     roots: Vec<SkillRoot>,
     skills: Vec<Skill>,
     diagnostics: Vec<SkillDiagnostic>,
+    /// Skills the runtime knows that picopilot does not list, such as Copilot's built-in ones:
+    /// always disabled, so they never reach the model.
+    hidden: Vec<String>,
 }
 
 impl SkillCatalog {
@@ -67,6 +70,7 @@ impl SkillCatalog {
             roots,
             skills,
             diagnostics,
+            hidden: Vec::new(),
         }
     }
 
@@ -110,6 +114,17 @@ impl SkillCatalog {
 
     pub fn roots(&self) -> &[SkillRoot] {
         &self.roots
+    }
+
+    /// Records the skills the runtime discovers; those missing from this catalog stay disabled.
+    pub fn hide_unlisted<I: IntoIterator<Item = String>>(&mut self, runtime_skills: I) {
+        let mut hidden: Vec<String> = runtime_skills
+            .into_iter()
+            .filter(|name| self.find(name).is_none())
+            .collect();
+        hidden.sort();
+        hidden.dedup();
+        self.hidden = hidden;
     }
 
     pub fn skill_directories(&self) -> Vec<PathBuf> {
@@ -254,6 +269,7 @@ fn disabled_skill_names(catalog: &SkillCatalog, selection: &SkillSelection) -> V
         .iter()
         .filter(|skill| !selection.contains(&skill.name))
         .map(|skill| skill.name.clone())
+        .chain(catalog.hidden.iter().cloned())
         .collect::<Vec<_>>();
     names.sort();
     names
@@ -827,7 +843,7 @@ mod tests {
             path: root_path.clone(),
             source: SkillRootSource::Project,
         };
-        let catalog = SkillCatalog {
+        let mut catalog = SkillCatalog {
             roots: vec![root],
             skills: vec![
                 parse_skill(
@@ -848,7 +864,9 @@ mod tests {
                 .unwrap(),
             ],
             diagnostics: Vec::new(),
+            hidden: Vec::new(),
         };
+        catalog.hide_unlisted(["pr-stack".to_string(), "selected".to_string()]);
         let selection = SkillSelection::from_names(&catalog, ["selected"]);
         let mut session = CreateSessionOptions::default();
         selection.apply_session_config(&catalog, &mut session);
@@ -859,7 +877,7 @@ mod tests {
         );
         assert_eq!(
             session.skills.disabled_skills,
-            Some(vec!["not-selected".to_string()])
+            Some(vec!["not-selected".to_string(), "pr-stack".to_string()])
         );
 
         let mut resume = ResumeSessionOptions::new(SessionId::from("session-1"));
@@ -868,7 +886,7 @@ mod tests {
         assert_eq!(resume.skills.directories, Some(catalog.skill_directories()));
         assert_eq!(
             resume.skills.disabled_skills,
-            Some(vec!["not-selected".to_string()])
+            Some(vec!["not-selected".to_string(), "pr-stack".to_string()])
         );
 
         let lean = || Some(vec!["bash".to_string(), "view".to_string()]);
@@ -892,7 +910,11 @@ mod tests {
         assert_eq!(empty_session.skills.enabled, Some(false));
         assert_eq!(
             empty_session.skills.disabled_skills,
-            Some(vec!["not-selected".to_string(), "selected".to_string(),])
+            Some(vec![
+                "not-selected".to_string(),
+                "pr-stack".to_string(),
+                "selected".to_string(),
+            ])
         );
     }
 
