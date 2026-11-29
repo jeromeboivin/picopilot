@@ -61,6 +61,8 @@ async fn run(config: AppConfig) -> Result<bool, Box<dyn std::error::Error>> {
     if config.model.is_none() {
         config.model = settings::model(&claude_settings);
     }
+    config.minimal_prompt |= provider_config.prompt.minimal_prompt;
+    config.agents_md |= provider_config.prompt.agents_md;
     let reduced_motion = config.reduced_motion;
     let toolset = config
         .tools

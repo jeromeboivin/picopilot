@@ -1822,7 +1822,7 @@ fn startup_artwork_uses_warm_accent_muted_structure_and_readable_dynamic_values(
     );
     assert_eq!(cell_at_text(&terminal, "v0.1.0").fg, palette::TEXT);
     assert_eq!(cell_at_text(&terminal, "picopilot").fg, palette::TEXT);
-    assert_eq!(cell_at_text(&terminal, "7").fg, palette::TEXT);
+    assert_eq!(cell_at_text(&terminal, "13").fg, palette::TEXT);
     assert_eq!(buffer[(1, 2)].fg, palette::SUBTLE);
     assert_eq!(buffer[(1, 8)].fg, palette::CLAUDE);
 }

@@ -21,38 +21,41 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="    2.  [✓]  list_ba"
+row=7 text="    2.  [✓]  view   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="list_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=8 text="    3.  [✓]  read_ba"
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="    3.  [✓]  edit   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="read_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=9 text="    4.  [✓]  stop_ba"
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="    4.  [✓]  create "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="stop_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=10 text="↓   5.  [✓]  write_b"
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..20 text=" " fg=reset bg=reset modifiers=NONE/NONE
+row=10 text="↓   5.  [✓]  apply_p"
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="write_b" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=13..20 text="apply_p" fg=#ffffff bg=reset modifiers=NONE/NONE
 row=11 text="  ↑/↓ to select · En"
 cell_span=0..20 text="  ↑/↓ to select · En" fg=#999999 bg=reset modifiers=NONE/NONE
 row=12 text="                    "
@@ -70,8 +73,8 @@ row=3 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="Select tools (1 of 17):                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=5 text="Select tools (1 of 13):                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="❯   1.  [✓]  bash                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -82,42 +85,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="    2.  [✓]  list_bash                  "
+row=7 text="    2.  [✓]  view                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="    3.  [✓]  read_bash                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="    3.  [✓]  edit                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="    4.  [✓]  stop_bash                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="    4.  [✓]  create                     "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=10 text="↓   5.  [✓]  write_bash                 "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..40 text="                     " fg=reset bg=reset modifiers=NONE/NONE
+row=10 text="↓   5.  [✓]  apply_patch                "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..40 text="                " fg=reset bg=reset modifiers=NONE/NONE
 row=11 text="  ↑/↓ to select · Enter to confirm · Esc"
 cell_span=0..40 text="  ↑/↓ to select · Enter to confirm · Esc" fg=#999999 bg=reset modifiers=NONE/NONE
 row=12 text="                                        "
@@ -135,8 +138,8 @@ row=3 text="                                                                    
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="                                                                                "
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="Select tools (1 of 17):                                                         "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=5 text="Select tools (1 of 13):                                                         "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="❯   1.  [✓]  bash                                                               "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -147,42 +150,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="    2.  [✓]  list_bash                                                          "
+row=7 text="    2.  [✓]  view                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="    3.  [✓]  read_bash                                                          "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="    3.  [✓]  edit                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="    4.  [✓]  stop_bash                                                          "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="    4.  [✓]  create                                                             "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=10 text="↓   5.  [✓]  write_bash                                                         "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..80 text="                                                             " fg=reset bg=reset modifiers=NONE/NONE
+row=10 text="↓   5.  [✓]  apply_patch                                                        "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..80 text="                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=11 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                              "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..80 text="                              " fg=reset bg=reset modifiers=NONE/NONE
@@ -201,8 +204,8 @@ row=3 text="                                                                    
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="                                                                                                                        "
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="Select tools (1 of 17):                                                                                                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=5 text="Select tools (1 of 13):                                                                                                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="❯   1.  [✓]  bash                                                                                                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -213,42 +216,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="    2.  [✓]  list_bash                                                                                                  "
+row=7 text="    2.  [✓]  view                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=8 text="    3.  [✓]  read_bash                                                                                                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=8 text="    3.  [✓]  edit                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=9 text="    4.  [✓]  stop_bash                                                                                                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=9 text="    4.  [✓]  create                                                                                                     "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=10 text="↓   5.  [✓]  write_bash                                                                                                 "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..120 text="                                                                                                     " fg=reset bg=reset modifiers=NONE/NONE
+row=10 text="↓   5.  [✓]  apply_patch                                                                                                "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..120 text="                                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=11 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                                                                      "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..120 text="                                                                      " fg=reset bg=reset modifiers=NONE/NONE
@@ -279,38 +282,41 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_ba"
+row=4 text="    2.  [✓]  view   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="list_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_ba"
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="read_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_ba"
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="stop_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_b"
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..20 text=" " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_p"
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="write_b" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=13..20 text="apply_p" fg=#ffffff bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · En"
 cell_span=0..20 text="  ↑/↓ to select · En" fg=#999999 bg=reset modifiers=NONE/NONE
 row=9 text="                    "
@@ -331,8 +337,8 @@ cell_span=2..4 text="⛁ " fg=#d77757 bg=reset modifiers=NONE/NONE
 cell_span=4..6 text="⛁ " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..10 text="⛁ ⛁ " fg=#9333ea bg=reset modifiers=NONE/NONE
 cell_span=10..40 text="                              " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="Select tools (1 of 17):                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=2 text="Select tools (1 of 13):                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="❯   1.  [✓]  bash                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -343,42 +349,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_bash                  "
+row=4 text="    2.  [✓]  view                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_bash                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_bash                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create                     "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_bash                 "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..40 text="                     " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_patch                "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..40 text="                " fg=reset bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · Enter to confirm · Esc"
 cell_span=0..40 text="  ↑/↓ to select · Enter to confirm · Esc" fg=#999999 bg=reset modifiers=NONE/NONE
 row=9 text="                                        "
@@ -406,8 +412,8 @@ cell_span=16..20 text="⛁ ⛁ " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=20..22 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=22..59 text="gpt-5 · 40,000/200,000 tokens (20.0%)" fg=#999999 bg=reset modifiers=DIM/NONE
 cell_span=59..80 text="                     " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="Select tools (1 of 17):                                                         "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=2 text="Select tools (1 of 13):                                                         "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="❯   1.  [✓]  bash                                                               "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -418,42 +424,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_bash                                                          "
+row=4 text="    2.  [✓]  view                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_bash                                                          "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_bash                                                          "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create                                                             "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_bash                                                         "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..80 text="                                                             " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_patch                                                        "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..80 text="                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                              "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..80 text="                              " fg=reset bg=reset modifiers=NONE/NONE
@@ -482,8 +488,8 @@ cell_span=16..20 text="⛁ ⛁ " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=20..22 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=22..59 text="gpt-5 · 40,000/200,000 tokens (20.0%)" fg=#999999 bg=reset modifiers=DIM/NONE
 cell_span=59..120 text="                                                             " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="Select tools (1 of 17):                                                                                                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=2 text="Select tools (1 of 13):                                                                                                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="❯   1.  [✓]  bash                                                                                                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -494,42 +500,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_bash                                                                                                  "
+row=4 text="    2.  [✓]  view                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_bash                                                                                                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_bash                                                                                                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create                                                                                                     "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_bash                                                                                                 "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..120 text="                                                                                                     " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_patch                                                                                                "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..120 text="                                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                                                                      "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..120 text="                                                                      " fg=reset bg=reset modifiers=NONE/NONE
@@ -565,38 +571,41 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_ba"
+row=4 text="    2.  [✓]  view   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="list_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_ba"
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="read_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_ba"
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="stop_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_b"
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..20 text=" " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_p"
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="write_b" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=13..20 text="apply_p" fg=#ffffff bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · En"
 cell_span=0..20 text="  ↑/↓ to select · En" fg=#999999 bg=reset modifiers=NONE/NONE
 row=9 text="                    "
@@ -612,8 +621,8 @@ row=0 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=1 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="Select tools (1 of 17):                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=2 text="Select tools (1 of 13):                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="❯   1.  [✓]  bash                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -624,42 +633,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_bash                  "
+row=4 text="    2.  [✓]  view                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_bash                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_bash                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create                     "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_bash                 "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..40 text="                     " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_patch                "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..40 text="                " fg=reset bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · Enter to confirm · Esc"
 cell_span=0..40 text="  ↑/↓ to select · Enter to confirm · Esc" fg=#999999 bg=reset modifiers=NONE/NONE
 row=9 text="                                        "
@@ -681,8 +690,8 @@ row=0 text="                                                                    
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=1 text="                                                                                "
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="Select tools (1 of 17):                                                         "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=2 text="Select tools (1 of 13):                                                         "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="❯   1.  [✓]  bash                                                               "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -693,42 +702,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_bash                                                          "
+row=4 text="    2.  [✓]  view                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_bash                                                          "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_bash                                                          "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create                                                             "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_bash                                                         "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..80 text="                                                             " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_patch                                                        "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..80 text="                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                              "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..80 text="                              " fg=reset bg=reset modifiers=NONE/NONE
@@ -751,8 +760,8 @@ row=0 text="                                                                    
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
 row=1 text="                                                                                                                        "
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="Select tools (1 of 17):                                                                                                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=2 text="Select tools (1 of 13):                                                                                                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="❯   1.  [✓]  bash                                                                                                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -763,42 +772,42 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    2.  [✓]  list_bash                                                                                                  "
+row=4 text="    2.  [✓]  view                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="    3.  [✓]  read_bash                                                                                                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="    3.  [✓]  edit                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=6 text="    4.  [✓]  stop_bash                                                                                                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=6 text="    4.  [✓]  create                                                                                                     "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=7 text="↓   5.  [✓]  write_bash                                                                                                 "
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..120 text="                                                                                                     " fg=reset bg=reset modifiers=NONE/NONE
+row=7 text="↓   5.  [✓]  apply_patch                                                                                                "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 5." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..23 text="write_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..24 text="apply_patch" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=24..120 text="                                                                                                " fg=reset bg=reset modifiers=NONE/NONE
 row=8 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                                                                      "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..120 text="                                                                      " fg=reset bg=reset modifiers=NONE/NONE
@@ -835,8 +844,8 @@ cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
 width=40 rows=3
 row=0 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="Select tools (1 of 17):                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=1 text="Select tools (1 of 13):                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
 row=2 text="❯   1.  [✓]  bash                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -850,8 +859,8 @@ cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE
 width=80 rows=3
 row=0 text="                                                                                "
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="Select tools (1 of 17):                                                         "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=1 text="Select tools (1 of 13):                                                         "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
 row=2 text="❯   1.  [✓]  bash                                                               "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -865,8 +874,8 @@ cell_span=17..80 text="                                                         
 width=120 rows=3
 row=0 text="                                                                                                                        "
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="Select tools (1 of 17):                                                                                                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=1 text="Select tools (1 of 13):                                                                                                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
 row=2 text="❯   1.  [✓]  bash                                                                                                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -893,30 +902,33 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
-row=3 text="    2.  [✓]  list_ba"
+row=3 text="    2.  [✓]  view   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="list_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=4 text="    3.  [✓]  read_ba"
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=4 text="    3.  [✓]  edit   "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="read_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
-row=5 text="↓   4.  [✓]  stop_ba"
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..20 text="   " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="↓   4.  [✓]  create "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..20 text="stop_ba" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..20 text=" " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="  ↑/↓ to select · En"
 cell_span=0..20 text="  ↑/↓ to select · En" fg=#999999 bg=reset modifiers=NONE/NONE
 row=7 text="Enter/Esc      20.0%"
@@ -926,8 +938,8 @@ cell_span=15..20 text="20.0%" fg=reset bg=reset modifiers=DIM/NONE
 width=40 rows=8
 row=0 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="Select tools (1 of 17):                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=1 text="Select tools (1 of 13):                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..40 text="                 " fg=reset bg=reset modifiers=NONE/NONE
 row=2 text="❯   1.  [✓]  bash                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -938,33 +950,33 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
-row=3 text="    2.  [✓]  list_bash                  "
+row=3 text="    2.  [✓]  view                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    3.  [✓]  read_bash                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=4 text="    3.  [✓]  edit                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="↓   4.  [✓]  stop_bash                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..40 text="                       " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="↓   4.  [✓]  create                     "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..40 text="                  " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..40 text="                     " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="  ↑/↓ to select · Enter to confirm · Esc"
 cell_span=0..40 text="  ↑/↓ to select · Enter to confirm · Esc" fg=#999999 bg=reset modifiers=NONE/NONE
 row=7 text="Enter/Esc     ⛁⛁⛁⛁⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶⛶ 20.0%"
@@ -980,8 +992,8 @@ cell_span=35..40 text="20.0%" fg=reset bg=reset modifiers=DIM/NONE
 width=80 rows=8
 row=0 text="                                                                                "
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="Select tools (1 of 17):                                                         "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=1 text="Select tools (1 of 13):                                                         "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..80 text="                                                         " fg=reset bg=reset modifiers=NONE/NONE
 row=2 text="❯   1.  [✓]  bash                                                               "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -992,33 +1004,33 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
-row=3 text="    2.  [✓]  list_bash                                                          "
+row=3 text="    2.  [✓]  view                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    3.  [✓]  read_bash                                                          "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=4 text="    3.  [✓]  edit                                                               "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="↓   4.  [✓]  stop_bash                                                          "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..80 text="                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="↓   4.  [✓]  create                                                             "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..80 text="                                                          " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..80 text="                                                             " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                              "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..80 text="                              " fg=reset bg=reset modifiers=NONE/NONE
@@ -1035,8 +1047,8 @@ cell_span=75..80 text="20.0%" fg=reset bg=reset modifiers=DIM/NONE
 width=120 rows=8
 row=0 text="                                                                                                                        "
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="Select tools (1 of 17):                                                                                                 "
-cell_span=0..23 text="Select tools (1 of 17):" fg=#ffffff bg=reset modifiers=BOLD/NONE
+row=1 text="Select tools (1 of 13):                                                                                                 "
+cell_span=0..23 text="Select tools (1 of 13):" fg=#ffffff bg=reset modifiers=BOLD/NONE
 cell_span=23..120 text="                                                                                                 " fg=reset bg=reset modifiers=NONE/NONE
 row=2 text="❯   1.  [✓]  bash                                                                                                       "
 cell_span=0..1 text="❯" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
@@ -1047,33 +1059,33 @@ cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=13..17 text="bash" fg=#b1b9f9 bg=reset modifiers=NONE/NONE
 cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
-row=3 text="    2.  [✓]  list_bash                                                                                                  "
+row=3 text="    2.  [✓]  view                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 2." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="list_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=4 text="    3.  [✓]  read_bash                                                                                                  "
+cell_span=13..17 text="view" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=4 text="    3.  [✓]  edit                                                                                                       "
 cell_span=0..1 text=" " fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 3." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="read_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
-row=5 text="↓   4.  [✓]  stop_bash                                                                                                  "
+cell_span=13..17 text="edit" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=17..120 text="                                                                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=5 text="↓   4.  [✓]  create                                                                                                     "
 cell_span=0..1 text="↓" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=1..3 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=3..6 text=" 4." fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=6..8 text="  " fg=reset bg=reset modifiers=NONE/NONE
 cell_span=8..11 text="[✓]" fg=#4eba65 bg=reset modifiers=NONE/NONE
 cell_span=11..13 text="  " fg=reset bg=reset modifiers=NONE/NONE
-cell_span=13..22 text="stop_bash" fg=#ffffff bg=reset modifiers=NONE/NONE
-cell_span=22..120 text="                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=13..19 text="create" fg=#ffffff bg=reset modifiers=NONE/NONE
+cell_span=19..120 text="                                                                                                     " fg=reset bg=reset modifiers=NONE/NONE
 row=6 text="  ↑/↓ to select · Enter to confirm · Esc to cancel                                                                      "
 cell_span=0..50 text="  ↑/↓ to select · Enter to confirm · Esc to cancel" fg=#999999 bg=reset modifiers=NONE/NONE
 cell_span=50..120 text="                                                                      " fg=reset bg=reset modifiers=NONE/NONE

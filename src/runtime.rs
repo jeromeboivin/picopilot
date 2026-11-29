@@ -77,7 +77,10 @@ pub struct AppRuntime {
     conversation_has_history: bool,
     /// Claude settings hooks, also fired directly for `Notification` and `PreCompact`.
     pub claude_hooks: Option<Arc<crate::claude_hooks::ClaudeHooks>>,
-    /// Context fraction at which picopilot compacts between turns (runs `PreCompact` first).
+    /// MCP servers from Claude config files enabled for this conversation (`/mcp enable`).
+    enabled_mcp_servers: std::collections::BTreeSet<String>,
+    /// `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` as a fraction; unset, picopilot compacts between turns
+    /// once the output reserve is reached (see `claude_hooks::compaction_point`).
     pub compact_at: Option<f64>,
     runtime_compaction_threshold: Option<f64>,
 }
@@ -97,27 +100,17 @@ fn apply_optional_active_model_options(
     }
 }
 
-fn apply_toolset(config: ResumeSessionOptions, toolset: Toolset) -> ResumeSessionOptions {
+fn apply_toolset(
+    config: ResumeSessionOptions,
+    toolset: Toolset,
+    working_directory: &Path,
+) -> ResumeSessionOptions {
     config.with_tools(|tools| {
         tools
             .with_available_tools(toolset.available_tools())
             .with_excluded_tools(crate::toolset::EXCLUDED_TOOLS.iter().copied())
+            .with_definitions(crate::lean_tools::definitions(working_directory, toolset))
     })
-}
-
-fn default_toolset_for_model(
-    model: Option<&str>,
-    provider_registry: Option<&ProviderRegistry>,
-) -> Toolset {
-    let is_local = model.is_some_and(|model| {
-        provider_registry.is_some_and(|registry| {
-            registry
-                .qualified_model_ids()
-                .iter()
-                .any(|candidate| candidate == model)
-        })
-    });
-    Toolset::default_for_model(is_local)
 }
 
 fn model_from_history(events: &[SessionEvent]) -> Option<String> {
@@ -131,13 +124,6 @@ fn model_from_history(events: &[SessionEvent]) -> Option<String> {
 
 fn restored_model(usage_model: Option<String>, events: &[SessionEvent]) -> Option<String> {
     usage_model.or_else(|| model_from_history(events))
-}
-
-fn should_recompute_default_toolset(
-    conversation_has_history: bool,
-    provenance: ToolsetProvenance,
-) -> bool {
-    !conversation_has_history && provenance == ToolsetProvenance::Default
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -463,6 +449,7 @@ pub(crate) mod offline {
             conversation_has_history: false,
             claude_hooks: None,
             compact_at: None,
+            enabled_mcp_servers: Default::default(),
             runtime_compaction_threshold: None,
         };
         (runtime, server)
@@ -477,10 +464,9 @@ mod tests {
     use super::{
         apply_active_model_options, apply_documented_openai_model_metadata,
         apply_model_switch_to_config, apply_optional_active_model_options, apply_provider_registry,
-        apply_toolset, client_options_for, default_toolset_for_model, discover_provider_registry,
-        merge_hosted_model_metadata, model_from_history, models_from_session_catalog,
-        provider_owning_model, recovery_backoff, recovery_message, remembered_model_options,
-        restored_model, should_recompute_default_toolset, toolset_transition,
+        apply_toolset, client_options_for, discover_provider_registry, merge_hosted_model_metadata,
+        model_from_history, models_from_session_catalog, provider_owning_model, recovery_backoff,
+        recovery_message, remembered_model_options, restored_model, toolset_transition,
         validate_remembered_model, verify_session_identity, ActiveModelOptions, CatalogError,
         RememberedModelError, SessionIdentity, ToolsetTransition, RECOVERY_DISPLAY_PROMPT,
         RECOVERY_INSTRUCTION,
@@ -488,7 +474,7 @@ mod tests {
     use crate::events::EventUpdate;
     use crate::provider::{ProviderRegistry, ProviderSettings};
     use crate::provider_config::{CopilotDefaults, ProviderConfigFile, ProviderProfile};
-    use crate::toolset::{Toolset, ToolsetProvenance};
+    use crate::toolset::Toolset;
 
     #[test]
     fn named_default_keeps_the_hosted_copilot_catalog_when_copilot_is_configured() {
@@ -622,30 +608,12 @@ mod tests {
         let config = apply_toolset(
             ResumeSessionOptions::new(SessionId::from("session-1")),
             Toolset::empty(),
+            std::path::Path::new("."),
         );
+        assert_eq!(config.tools.definitions.as_ref().map(Vec::len), Some(0));
 
         assert_eq!(config.tools.available_tools, Some(Vec::new()));
         assert_eq!(config.tools.excluded_tools.as_ref().map(Vec::len), Some(2));
-    }
-
-    #[test]
-    fn default_toolset_classifies_registered_local_models_only() {
-        let settings = ProviderSettings::default_for("http://localhost:11434/v1").unwrap();
-        let registry = ProviderRegistry::from_model_ids(&settings, ["qwen:7b"]).unwrap();
-
-        assert_eq!(
-            default_toolset_for_model(Some("local/qwen:7b"), Some(&registry)),
-            Toolset::shell_only()
-        );
-        assert_eq!(
-            default_toolset_for_model(Some("gpt-5"), Some(&registry)),
-            Toolset::lean()
-        );
-        assert_eq!(
-            default_toolset_for_model(None, Some(&registry)),
-            Toolset::lean()
-        );
-        assert_eq!(ToolsetProvenance::default(), ToolsetProvenance::Default);
     }
 
     #[test]
@@ -668,22 +636,6 @@ mod tests {
             Some("local/qwen:7b")
         );
         assert_eq!(restored_model(None, &history).as_deref(), Some("gpt-5"));
-    }
-
-    #[test]
-    fn default_toolsets_recompute_only_before_history_without_user_choice() {
-        assert!(should_recompute_default_toolset(
-            false,
-            ToolsetProvenance::Default
-        ));
-        assert!(!should_recompute_default_toolset(
-            true,
-            ToolsetProvenance::Default
-        ));
-        assert!(!should_recompute_default_toolset(
-            false,
-            ToolsetProvenance::User
-        ));
     }
 
     #[test]
@@ -1002,7 +954,7 @@ mod tests {
             .expect("discovered model should validate");
 
         let app_config = crate::config::AppConfig::try_parse_from(["picopilot"]).unwrap();
-        let toolset = default_toolset_for_model(options.model.as_deref(), Some(&registry));
+        let toolset = Toolset::lean();
         let mut session =
             app_config.session_config_with_registry_and_toolset(Some(&registry), toolset);
         session.model = options.model.clone();
@@ -1023,6 +975,7 @@ mod tests {
                 Some(&registry),
             ),
             toolset,
+            std::path::Path::new("."),
         );
         apply_active_model_options(&mut resumed, &options);
         assert_eq!(
@@ -1768,44 +1721,15 @@ impl AppRuntime {
         reasoning_effort: Option<String>,
         context_tier: Option<String>,
     ) -> Result<(), ModelSwitchError> {
-        let recompute_default = should_recompute_default_toolset(
-            self.conversation_has_history,
-            self.toolset_provenance,
-        );
-        let next_model_options = ActiveModelOptions {
-            model: Some(model.clone()),
-            reasoning_effort,
-            context_tier,
-        };
-        let default_toolset = recompute_default
-            .then(|| default_toolset_for_model(Some(&model), self.provider_registry.as_ref()));
-
-        if default_toolset.is_some_and(|toolset| toolset != self.active_toolset)
-            && toolset_transition(self.conversation_has_history) == ToolsetTransition::ReplaceEmpty
-        {
-            self.replace_empty_session(
-                default_toolset.expect("checked above"),
-                ToolsetProvenance::Default,
-                next_model_options,
-                self.active_skill_selection.clone(),
-            )
-            .await
-            .map_err(ModelSwitchError::Session)?;
-            self.persist_model_switch(&model);
-            return Ok(());
-        }
-
         self.session
             .set_model(&model, options)
             .await
             .map_err(ModelSwitchError::Session)?;
-        self.active_model_options = next_model_options;
-
-        if let Some(toolset) = default_toolset {
-            self.reconnect_toolset(toolset, ToolsetProvenance::Default)
-                .await
-                .map_err(ModelSwitchError::Toolset)?;
-        }
+        self.active_model_options = ActiveModelOptions {
+            model: Some(model.clone()),
+            reasoning_effort,
+            context_tier,
+        };
         self.persist_model_switch(&model);
         Ok(())
     }
@@ -2063,7 +1987,7 @@ impl AppRuntime {
             .resume_on_client(
                 &self.client,
                 expected,
-                Toolset::shell_only(),
+                Toolset::lean(),
                 None,
                 &skill_selection,
             )
@@ -2087,37 +2011,15 @@ impl AppRuntime {
 
         self.session = resumed;
         self.session_start_time = actual_start_time;
-        self.active_toolset = Toolset::shell_only();
+        self.active_toolset = Toolset::lean();
         self.toolset_provenance = ToolsetProvenance::Default;
         self.active_model_options = ActiveModelOptions {
-            model: model.clone(),
+            model,
             reasoning_effort: None,
             context_tier: None,
         };
         self.active_skill_selection = skill_selection;
         self.conversation_has_history = true;
-
-        if model
-            .as_deref()
-            .is_some_and(|model| self.is_hosted_model(model))
-        {
-            let expected = SessionIdentity {
-                session_id: self.session.id().clone(),
-                start_time: self.session_start_time.clone(),
-            };
-            let (expanded, actual_start_time) = self
-                .resume_on_client(
-                    &self.client,
-                    expected,
-                    Toolset::lean(),
-                    None,
-                    &self.active_skill_selection,
-                )
-                .await?;
-            self.session = expanded;
-            self.session_start_time = actual_start_time;
-            self.active_toolset = Toolset::lean();
-        }
 
         Ok(history)
     }
@@ -2128,6 +2030,7 @@ impl AppRuntime {
             mcp_config: self.startup_config.mcp_config.clone(),
             hooks: self.claude_hooks.clone(),
             runtime_compaction_threshold: self.runtime_compaction_threshold,
+            enabled_mcp_servers: self.enabled_mcp_servers.clone(),
         }
     }
 
@@ -2135,7 +2038,51 @@ impl AppRuntime {
     pub fn mcp_servers(
         &self,
     ) -> copilot_sdk::IndexMap<String, copilot_sdk::types::McpServerConfig> {
-        self.extras().mcp_servers()
+        self.extras().all_mcp_servers()
+    }
+
+    /// Whether the named MCP server's tools are offered to the model.
+    pub fn mcp_server_enabled(&self, name: &str) -> bool {
+        self.extras().mcp_servers().contains_key(name)
+    }
+
+    /// `/mcp enable|disable NAME`: turns a server from Claude config files on or off for this
+    /// conversation. Servers from `--mcp-config` are always on.
+    pub async fn set_mcp_server(&mut self, name: &str, enabled: bool) -> Result<(), String> {
+        if !self.mcp_servers().contains_key(name) {
+            return Err(format!("no MCP server named '{name}'"));
+        }
+        if crate::settings::mcp_config_servers(&self.startup_config.mcp_config).contains_key(name) {
+            return Err(format!("'{name}' comes from --mcp-config and is always on"));
+        }
+        let changed = if enabled {
+            self.enabled_mcp_servers.insert(name.to_string())
+        } else {
+            self.enabled_mcp_servers.remove(name)
+        };
+        if changed {
+            self.reload_session().await?;
+        }
+        Ok(())
+    }
+
+    /// Re-applies the session options (directories, MCP servers) to the current conversation.
+    async fn reload_session(&mut self) -> Result<(), String> {
+        if self.conversation_has_history {
+            let toolset = self.active_toolset;
+            let provenance = self.toolset_provenance;
+            // Same toolset forces no change; reconnect through the empty-toolset round trip.
+            self.reconnect_toolset(Toolset::empty(), provenance)
+                .await
+                .map_err(|error| error.to_string())?;
+            self.reconnect_toolset(toolset, provenance)
+                .await
+                .map_err(|error| error.to_string())
+        } else {
+            self.new_conversation()
+                .await
+                .map_err(|error| error.to_string())
+        }
     }
 
     /// `/logout`: removes the current Copilot sign-in from the keychain and persisted state.
@@ -2208,21 +2155,7 @@ impl AppRuntime {
             return Err(format!("{} is not a directory", directory.display()));
         }
         crate::permissions::add_root(directory.clone());
-        if self.conversation_has_history {
-            let toolset = self.active_toolset;
-            let provenance = self.toolset_provenance;
-            // Same toolset forces no change; reconnect through the empty-toolset round trip.
-            self.reconnect_toolset(Toolset::empty(), provenance)
-                .await
-                .map_err(|error| error.to_string())?;
-            self.reconnect_toolset(toolset, provenance)
-                .await
-                .map_err(|error| error.to_string())?;
-        } else {
-            self.new_conversation()
-                .await
-                .map_err(|error| error.to_string())?;
-        }
+        self.reload_session().await?;
         Ok(directory)
     }
 
@@ -2409,12 +2342,12 @@ impl AppRuntime {
             .with_permissions(|permissions| {
                 permissions.with_on_request(self.permission_handler.clone())
             })
-            .with_system_message(crate::config::system_message_config_with(
-                self.startup_config.append_system_prompt.as_deref(),
-            ))
+            .with_system_message(crate::config::system_message_config_with(Some(
+                &self.startup_config.system_prompt(&self.working_directory),
+            )))
             .with_suppress_resume_event(true);
         let config = apply_provider_registry(
-            apply_toolset(config, toolset),
+            apply_toolset(config, toolset, &self.working_directory),
             self.provider_registry.as_ref(),
         );
         let mut config = with_claude_extras!(config, &self.extras());
@@ -2634,6 +2567,7 @@ fn provider_settings_for(
         profile.wire_api.clone(),
         profile.api_key.clone(),
     )
+    .map(|settings| settings.with_context_window(profile.context_window))
     .map_err(|error| error.to_string())
 }
 
@@ -2664,7 +2598,19 @@ async fn discover_provider_registry(
     let mut banners = Vec::new();
     for result in results {
         match result {
-            Ok(registry) => registries.push(registry),
+            Ok(registry) => {
+                banners.extend(
+                    registry
+                        .warnings()
+                        .iter()
+                        .map(|warning| EventUpdate::Banner {
+                            severity: BannerSeverity::Warning,
+                            message: warning.clone(),
+                            url: None,
+                        }),
+                );
+                registries.push(registry);
+            }
             Err((name, error)) => banners.push(EventUpdate::Banner {
                 severity: BannerSeverity::Warning,
                 message: format!("provider '{name}' is unreachable and was skipped: {error}"),
@@ -2744,8 +2690,7 @@ async fn connect_inner(
             url: None,
         });
     }
-    let active_toolset = requested_toolset
-        .unwrap_or_else(|| default_toolset_for_model(None, provider_registry.as_ref()));
+    let active_toolset = requested_toolset.unwrap_or_else(Toolset::lean);
 
     let active_model_options = match remembered_model_options(provider_config) {
         Some(options) => {
@@ -2771,10 +2716,8 @@ async fn connect_inner(
         )
         .with_permissions(|permissions| permissions.with_on_request(permission_handler.clone()));
     let claude_hooks = crate::claude_hooks::for_project(&working_directory);
-    let (runtime_compaction_threshold, compact_at) = crate::claude_hooks::compaction_plan(
-        claude_hooks.as_deref(),
-        crate::claude_hooks::autocompact_override(),
-    );
+    let (runtime_compaction_threshold, compact_at) =
+        crate::claude_hooks::compaction_plan(crate::claude_hooks::autocompact_override());
     for directory in &config.add_dir {
         crate::permissions::add_root(working_directory.join(directory));
     }
@@ -2783,6 +2726,7 @@ async fn connect_inner(
         mcp_config: config.mcp_config.clone(),
         hooks: claude_hooks.clone(),
         runtime_compaction_threshold,
+        enabled_mcp_servers: Default::default(),
     };
     let mut session_config = with_claude_extras!(session_config, &extras);
     active_skill_selection.apply_session_config(&skill_catalog, &mut session_config);
@@ -2843,6 +2787,7 @@ async fn connect_inner(
         conversation_has_history: false,
         claude_hooks,
         compact_at,
+        enabled_mcp_servers: Default::default(),
         runtime_compaction_threshold,
     })
 }
@@ -2854,15 +2799,30 @@ struct ClaudeExtras {
     mcp_config: Vec<PathBuf>,
     hooks: Option<Arc<crate::claude_hooks::ClaudeHooks>>,
     runtime_compaction_threshold: Option<f64>,
+    enabled_mcp_servers: std::collections::BTreeSet<String>,
 }
 
 impl ClaudeExtras {
-    fn mcp_servers(&self) -> copilot_sdk::IndexMap<String, copilot_sdk::types::McpServerConfig> {
+    /// Every configured MCP server: Claude config files and `--mcp-config`.
+    fn all_mcp_servers(
+        &self,
+    ) -> copilot_sdk::IndexMap<String, copilot_sdk::types::McpServerConfig> {
         crate::settings::mcp_servers(
             &self.working_directory,
             crate::settings::home_dir().as_deref(),
             &self.mcp_config,
         )
+    }
+
+    /// The servers the session starts: `--mcp-config` ones, and those enabled with `/mcp`.
+    /// Tool schemas cost context, so servers found in Claude config files start off.
+    fn mcp_servers(&self) -> copilot_sdk::IndexMap<String, copilot_sdk::types::McpServerConfig> {
+        let explicit = crate::settings::mcp_config_servers(&self.mcp_config);
+        let mut servers = self.all_mcp_servers();
+        servers.retain(|name, _| {
+            explicit.contains_key(name) || self.enabled_mcp_servers.contains(name)
+        });
+        servers
     }
 }
 

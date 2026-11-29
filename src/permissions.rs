@@ -170,6 +170,7 @@ impl PermissionHandler for PermissionGate {
         _request_id: RequestId,
         data: PermissionRequestData,
     ) -> PermissionResult {
+        let data = crate::lean_tools::builtin_request(&data, &self.workspace_root).unwrap_or(data);
         let mut forced_ask = false;
         let decision = match rule_subject(&data, &self.workspace_root) {
             Some((family, subject)) => match self.rules.decide(family, &subject) {

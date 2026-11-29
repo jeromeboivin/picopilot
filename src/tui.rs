@@ -94,6 +94,7 @@ pub enum UiAction {
     /// `/compact [instructions]`
     Compact(String),
     ListMcp,
+    SetMcpServer(String, bool),
     ShowPermissions,
     Logout,
     AddDir(String),
@@ -290,7 +291,7 @@ const BUILTIN_COMMANDS: &[(&str, &str)] = &[
     ("/logout", "sign out of GitHub Copilot"),
     ("/hooks", "list configured hooks"),
     ("/init", "write a CLAUDE.md describing this codebase"),
-    ("/mcp", "list configured MCP servers"),
+    ("/mcp", "list MCP servers; /mcp enable|disable NAME"),
     ("/model", "set the model"),
     ("/permissions", "show permission mode and rules"),
     ("/plan", "toggle plan mode"),
@@ -2840,6 +2841,15 @@ pub fn handle_key(app: &mut App, key: KeyEvent) -> UiAction {
             } else if input.trim() == "/mcp" {
                 app.dismiss_startup_surface();
                 UiAction::ListMcp
+            } else if let Some(rest) = input.trim().strip_prefix("/mcp ") {
+                app.dismiss_startup_surface();
+                match rest.split_whitespace().collect::<Vec<_>>().as_slice() {
+                    ["enable", name] => UiAction::SetMcpServer(name.to_string(), true),
+                    ["disable", name] => UiAction::SetMcpServer(name.to_string(), false),
+                    _ => UiAction::LocalCommandError(
+                        "Usage: /mcp, /mcp enable NAME, /mcp disable NAME".to_string(),
+                    ),
+                }
             } else if input.trim() == "/init" {
                 app.dismiss_startup_surface();
                 UiAction::Send(INIT_PROMPT.to_string())
@@ -3502,7 +3512,7 @@ async fn run_loop(
                     was_busy = true;
                 } else if std::mem::take(&mut was_busy) {
                     idle_since = Some(std::time::Instant::now());
-                    check_auto_compact = runtime.compact_at.is_some();
+                    check_auto_compact = true;
                 }
                 if idle_since.is_some_and(|since| since.elapsed() >= Duration::from_secs(60)) {
                     idle_since = None;
@@ -3538,11 +3548,12 @@ async fn run_loop(
 
 /// Claude-style auto-compaction between turns: `PreCompact` (`auto`) runs before compacting.
 async fn auto_compact(app: &mut App, runtime: &AppRuntime) {
-    let (Some(threshold), Some(usage)) = (runtime.compact_at, app.status.usage.as_ref()) else {
+    let Some(usage) = app.status.usage.as_ref() else {
         return;
     };
     if usage.token_limit <= 0
-        || (usage.current_tokens as f64) < threshold * usage.token_limit as f64
+        || usage.current_tokens
+            < crate::claude_hooks::compaction_point(usage.token_limit, runtime.compact_at)
     {
         return;
     }
@@ -3899,10 +3910,28 @@ async fn process_terminal_events(
                                     copilot_sdk::types::McpServerConfig::Sse(_) => "sse",
                                     _ => "other",
                                 };
-                                Line::from(sanitize_plain(&format!("{name} · {kind}")))
+                                let state = if runtime.mcp_server_enabled(name) {
+                                    "on"
+                                } else {
+                                    "off"
+                                };
+                                Line::from(sanitize_plain(&format!("{name} · {kind} · {state}")))
                             })
                             .collect(),
                     );
+                }
+            }
+            UiAction::SetMcpServer(name, enabled) => {
+                let verb = if enabled { "enable" } else { "disable" };
+                app.add_local_command(&format!("/mcp {verb} {name}"));
+                app.set_reconnecting(true);
+                let result = Box::pin(runtime.set_mcp_server(&name, enabled)).await;
+                app.set_reconnecting(false);
+                *events = runtime.session.subscribe();
+                app.set_session_id(runtime.session.id().to_string());
+                match result {
+                    Ok(()) => app.add_local_output(format!("MCP server {name} {verb}d")),
+                    Err(error) => app.add_local_output(format!("could not {verb} {name}: {error}")),
                 }
             }
             UiAction::Shell(command) => {

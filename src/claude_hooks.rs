@@ -459,22 +459,23 @@ pub fn autocompact_override() -> Option<f64> {
     (1.0..=100.0).contains(&percent).then_some(percent / 100.0)
 }
 
-/// Runtime background-compaction threshold, and the threshold at which picopilot compacts
-/// between turns itself. With `PreCompact` hooks, picopilot compacts first so the hook runs
-/// before compaction, as in Claude; the runtime's compaction stays as a mid-turn safety net.
-pub fn compaction_plan(
-    hooks: Option<&ClaudeHooks>,
-    override_threshold: Option<f64>,
-) -> (Option<f64>, Option<f64>) {
-    const RUNTIME_DEFAULT: f64 = 0.80;
+/// Runtime background-compaction threshold, and the fraction of the prompt budget at which
+/// picopilot compacts between turns itself (`None`: when fewer than
+/// [`crate::provider::output_reserve`] tokens are left, as in pi). The runtime's compaction
+/// stays as a mid-turn safety net, so `PreCompact` hooks run before picopilot's own compaction.
+pub fn compaction_plan(override_threshold: Option<f64>) -> (Option<f64>, Option<f64>) {
     const SAFETY_NET: f64 = 0.94;
-    if hooks.is_some_and(|hooks| hooks.has("PreCompact")) {
-        let own = override_threshold
-            .unwrap_or(RUNTIME_DEFAULT)
-            .min(SAFETY_NET - 0.01);
-        (Some(SAFETY_NET), Some(own))
-    } else {
-        (override_threshold.map(|t| t.min(SAFETY_NET)), None)
+    (
+        Some(SAFETY_NET),
+        override_threshold.map(|threshold| threshold.min(SAFETY_NET - 0.01)),
+    )
+}
+
+/// Token count at which to compact between turns, for a prompt budget of `limit` tokens.
+pub fn compaction_point(limit: i64, fraction: Option<f64>) -> i64 {
+    match fraction {
+        Some(fraction) => (fraction * limit as f64) as i64,
+        None => limit - crate::provider::output_reserve(limit),
     }
 }
 
@@ -598,20 +599,13 @@ mod tests {
     }
 
     #[test]
-    fn plans_compaction_so_pre_compact_runs_first() {
-        let settings =
-            [json!({"hooks":{"PreCompact":[{"hooks":[{"type":"command","command":"true"}]}]}})];
-        let hooks = ClaudeHooks::from_settings(&settings, Path::new("/p")).unwrap();
-        assert_eq!(compaction_plan(None, None), (None, None));
-        assert_eq!(compaction_plan(None, Some(0.5)), (Some(0.5), None));
-        assert_eq!(
-            compaction_plan(Some(&hooks), None),
-            (Some(0.94), Some(0.80))
-        );
-        assert_eq!(
-            compaction_plan(Some(&hooks), Some(0.02)),
-            (Some(0.94), Some(0.02))
-        );
+    fn compacts_when_the_output_reserve_is_reached_unless_overridden() {
+        assert_eq!(compaction_plan(None), (Some(0.94), None));
+        assert_eq!(compaction_plan(Some(0.5)), (Some(0.94), Some(0.5)));
+        assert!(compaction_plan(Some(1.0)).1.is_some_and(|own| own < 0.94));
+        assert_eq!(compaction_point(32_768, None), 24_576);
+        assert_eq!(compaction_point(200_000, None), 183_616);
+        assert_eq!(compaction_point(1_000, Some(0.5)), 500);
     }
 
     #[test]

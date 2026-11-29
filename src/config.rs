@@ -49,6 +49,75 @@ fn find_copilot_on_path(path: &std::ffi::OsStr) -> Option<PathBuf> {
     })
 }
 
+impl AppConfig {
+    /// The system prompt: empty unless `--minimal-prompt`, `--agents-md` or
+    /// `--append-system-prompt` add to it.
+    pub fn system_prompt(&self, working_directory: &Path) -> String {
+        let mut parts = Vec::new();
+        if self.minimal_prompt {
+            parts.push(minimal_prompt(working_directory));
+        }
+        if self.agents_md {
+            parts.extend(
+                agents_md_files(working_directory)
+                    .into_iter()
+                    .filter_map(|path| {
+                        let text = std::fs::read_to_string(&path).ok()?;
+                        Some(format!("# {}\n\n{}", path.display(), text.trim()))
+                    }),
+            );
+        }
+        parts.extend(self.append_system_prompt.clone());
+        parts.join("\n\n")
+    }
+}
+
+fn minimal_prompt(working_directory: &Path) -> String {
+    format!(
+        "You are a coding agent. Working directory: {}. OS: {}. Date: {}.\n\
+         View a file before editing it. Use edit to change existing files and create only for \
+         new files or full rewrites. Search with the shell (rg, grep, find, git). Keep replies \
+         short and name the files you changed.",
+        working_directory.display(),
+        std::env::consts::OS,
+        today()
+    )
+}
+
+/// Today's UTC date as `YYYY-MM-DD`.
+fn today() -> String {
+    let days = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs() / 86_400) as i64;
+    // Howard Hinnant's days-to-civil algorithm.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// AGENTS.md (or CLAUDE.md where a directory has none) in `working_directory` and each parent,
+/// outermost first.
+fn agents_md_files(working_directory: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = working_directory
+        .ancestors()
+        .filter_map(|directory| {
+            ["AGENTS.md", "CLAUDE.md"]
+                .iter()
+                .map(|name| directory.join(name))
+                .find(|path| path.is_file())
+        })
+        .collect();
+    files.reverse();
+    files
+}
+
 pub(crate) fn system_message_config_with(append: Option<&str>) -> SystemMessageConfig {
     SystemMessageConfig::new()
         .with_mode("replace")
@@ -121,6 +190,14 @@ pub struct AppConfig {
     /// Append text to the (empty) system prompt
     #[arg(long, value_name = "PROMPT")]
     pub append_system_prompt: Option<String>,
+
+    /// Add a short system prompt: working directory, OS, date, tool guidance (~100 tokens)
+    #[arg(long)]
+    pub minimal_prompt: bool,
+
+    /// Add the project's AGENTS.md files (or CLAUDE.md) to the system prompt
+    #[arg(long)]
+    pub agents_md: bool,
 
     /// Built-in tools: "default", "" for none, or names like "Bash,Read,Edit"
     #[arg(long, value_name = "TOOLS")]
@@ -263,8 +340,16 @@ impl AppConfig {
         registry: Option<&ProviderRegistry>,
         toolset: Toolset,
     ) -> CreateSessionOptions {
-        let mut session = self.session_config_with_registry_and_toolset(registry, toolset);
-        session.working_directory = Some(working_directory.into());
+        let working_directory = working_directory.into();
+        let mut session = self
+            .session_config_with_registry_and_toolset(registry, toolset)
+            .with_tools(|tools| {
+                tools.with_definitions(crate::lean_tools::definitions(&working_directory, toolset))
+            })
+            .with_system_message(system_message_config_with(Some(
+                &self.system_prompt(&working_directory),
+            )));
+        session.working_directory = Some(working_directory);
         session
     }
 }
@@ -395,6 +480,33 @@ mod tests {
     }
 
     #[test]
+    fn system_prompt_is_empty_unless_options_add_to_it() {
+        let root = std::env::temp_dir().join(format!("pp-prompt-{}", std::process::id()));
+        let project = root.join("project");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(root.join("AGENTS.md"), "outer rules\n").unwrap();
+        std::fs::write(project.join("CLAUDE.md"), "inner rules\n").unwrap();
+
+        let config = AppConfig::try_parse_from(["picopilot"]).unwrap();
+        assert_eq!(config.system_prompt(&project), "");
+
+        let config =
+            AppConfig::try_parse_from(["picopilot", "--agents-md", "--append-system-prompt", "x"])
+                .unwrap();
+        let prompt = config.system_prompt(&project);
+        let outer = prompt.find("outer rules").unwrap();
+        let inner = prompt.find("inner rules").unwrap();
+        assert!(outer < inner && prompt.ends_with("\n\nx"));
+
+        let config = AppConfig::try_parse_from(["picopilot", "--minimal-prompt"]).unwrap();
+        let prompt = config.system_prompt(&project);
+        assert!(prompt.contains(&project.display().to_string()) && !prompt.contains("rules"));
+        let date = super::today();
+        assert!(date.len() == 10 && date.starts_with("20"), "{date}");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn builds_a_streaming_session_with_the_v1_tool_policy() {
         let config =
             AppConfig::try_parse_from(["picopilot"]).expect("default options should parse");
@@ -404,35 +516,11 @@ mod tests {
         assert_eq!(session.events.streaming, Some(true));
         assert_eq!(session.enable_config_discovery, Some(true));
         let shell_tool = if cfg!(windows) { "powershell" } else { "bash" };
-        let list_tool = if cfg!(windows) {
-            "list_powershell"
-        } else {
-            "list_bash"
-        };
-        let read_tool = if cfg!(windows) {
-            "read_powershell"
-        } else {
-            "read_bash"
-        };
-        let stop_tool = if cfg!(windows) {
-            "stop_powershell"
-        } else {
-            "stop_bash"
-        };
-        let write_tool = if cfg!(windows) {
-            "write_powershell"
-        } else {
-            "write_bash"
-        };
         assert_eq!(
             session.tools.available_tools,
             Some(
                 [
                     shell_tool,
-                    list_tool,
-                    read_tool,
-                    stop_tool,
-                    write_tool,
                     "view",
                     "edit",
                     "create",

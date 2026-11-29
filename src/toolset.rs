@@ -8,10 +8,6 @@ pub const SHELL_TOOL: &str = "bash";
 #[cfg(windows)]
 pub const CANONICAL_TOOLS: &[&str] = &[
     "powershell",
-    "list_powershell",
-    "read_powershell",
-    "stop_powershell",
-    "write_powershell",
     "view",
     "edit",
     "create",
@@ -29,10 +25,6 @@ pub const CANONICAL_TOOLS: &[&str] = &[
 #[cfg(not(windows))]
 pub const CANONICAL_TOOLS: &[&str] = &[
     "bash",
-    "list_bash",
-    "read_bash",
-    "stop_bash",
-    "write_bash",
     "view",
     "edit",
     "create",
@@ -90,24 +82,14 @@ impl Toolset {
         }
     }
 
-    /// Everything except `task` and its agent-management tools: the `task` schema embeds the
-    /// agent catalog (~9.5K tokens), most of a fresh session's context.
+    /// The default for every model: the shell, `view`, `edit` and `create`, which picopilot
+    /// replaces with lean versions (see `lean_tools`).
     pub const fn lean() -> Self {
-        Self {
-            selected: ALL_TOOLS_MASK & !(0b1111 << 11),
-        }
+        Self { selected: 0b1111 }
     }
 
     pub const fn shell_only() -> Self {
         Self { selected: 1 }
-    }
-
-    pub const fn default_for_model(is_local: bool) -> Self {
-        if is_local {
-            Self::shell_only()
-        } else {
-            Self::lean()
-        }
     }
 
     /// Parses a `claude --tools` style list: "default", "all", "" (none), or comma/space separated
@@ -218,7 +200,10 @@ mod tests {
     fn parses_claude_style_tool_lists() {
         assert_eq!(Toolset::parse_cli("default").unwrap(), Toolset::lean());
         assert_eq!(Toolset::parse_cli("all").unwrap(), Toolset::all());
-        assert!(!Toolset::lean().contains("task") && Toolset::lean().contains("apply_patch"));
+        assert_eq!(
+            Toolset::lean().available_tools(),
+            vec![SHELL_TOOL, "view", "edit", "create"]
+        );
         assert!(Toolset::parse_cli("").unwrap().is_empty());
         assert_eq!(
             Toolset::parse_cli("Bash,Read Edit").unwrap(),
@@ -276,36 +261,9 @@ mod tests {
     }
 
     #[test]
-    fn chooses_shell_only_for_local_models_and_all_tools_for_hosted_models() {
-        assert_eq!(Toolset::default_for_model(true), Toolset::shell_only());
-        assert_eq!(Toolset::default_for_model(false), Toolset::lean());
-    }
-
-    #[test]
     fn defaults_to_hosted_tools_and_default_provenance() {
         assert_eq!(Toolset::default(), Toolset::all());
         assert_eq!(ToolsetProvenance::default(), ToolsetProvenance::Default);
-    }
-
-    #[test]
-    fn includes_all_shell_tools() {
-        let toolset = Toolset::all();
-        let tools = toolset.available_tools();
-        assert!(tools.contains(&SHELL_TOOL));
-        #[cfg(windows)]
-        {
-            assert!(tools.contains(&"list_powershell"));
-            assert!(tools.contains(&"read_powershell"));
-            assert!(tools.contains(&"stop_powershell"));
-            assert!(tools.contains(&"write_powershell"));
-        }
-        #[cfg(not(windows))]
-        {
-            assert!(tools.contains(&"list_bash"));
-            assert!(tools.contains(&"read_bash"));
-            assert!(tools.contains(&"stop_bash"));
-            assert!(tools.contains(&"write_bash"));
-        }
     }
 
     #[test]

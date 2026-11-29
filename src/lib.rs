@@ -8,6 +8,7 @@ pub mod config;
 pub mod events;
 mod file_diff;
 pub mod headless;
+pub mod lean_tools;
 pub mod palette;
 pub mod permissions;
 pub mod provider;

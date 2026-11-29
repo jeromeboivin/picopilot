@@ -214,6 +214,7 @@ pub struct WizardState {
     copilot_connected: bool,
     copilot_defaults: Option<CopilotDefaults>,
     default_provider: Option<String>,
+    prompt: crate::provider_config::PromptOptions,
     draft: Draft,
     errors: FieldErrors,
     connect_error: Option<String>,
@@ -230,6 +231,7 @@ impl WizardState {
             copilot_connected: false,
             copilot_defaults: None,
             default_provider: None,
+            prompt: Default::default(),
             draft: Draft::default(),
             errors: FieldErrors::default(),
             connect_error: None,
@@ -245,6 +247,7 @@ impl WizardState {
         state.copilot_connected = config.copilot.is_some();
         state.copilot_defaults = config.copilot.clone();
         state.default_provider = Some(config.default_provider.clone());
+        state.prompt = config.prompt;
         state
     }
 
@@ -303,6 +306,7 @@ impl WizardState {
             .unwrap_or_else(|| RESERVED_COPILOT_PROVIDER_NAME.to_string());
         let mut config = ProviderConfigFile::new(default_provider);
         config.providers = self.providers.clone();
+        config.prompt = self.prompt;
         config.copilot = self
             .copilot_connected
             .then(|| self.copilot_defaults.clone().unwrap_or_default());

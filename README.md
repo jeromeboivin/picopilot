@@ -67,12 +67,14 @@ picopilot -r SESSION_ID "query"   resume a specific conversation
 | `-r`, `--resume ID` | Resume a conversation by session ID |
 | `--model MODEL` | Model for this run (overrides the remembered default) |
 | `--append-system-prompt TEXT` | Text for the otherwise empty system prompt |
+| `--minimal-prompt` | Add a ~100-token system prompt: directory, OS, date, tool guidance |
+| `--agents-md` | Add the project's `AGENTS.md` files (or `CLAUDE.md`) to the system prompt |
 | `--permission-mode MODE` | `default`, `acceptEdits`, `plan`, or `bypassPermissions` |
 | `--dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions` |
 | `--allowedTools RULES...` | Allow without asking, e.g. `Bash(git log:*)`, `Edit`, `Read(./docs/**)` |
 | `--disallowedTools RULES...` | Deny matching requests (deny always wins) |
-| `--tools LIST` | `default`, `all`, `""` (none), or names such as `Bash,Read,Edit` |
-| `--mcp-config FILE...` | Load MCP servers from Claude-format `{"mcpServers": {...}}` files |
+| `--tools LIST` | `default` (shell, view, edit, create), `all`, `""` (none), or names such as `Bash,Read,Edit` |
+| `--mcp-config FILE...` | Load MCP servers from Claude-format `{"mcpServers": {...}}` files (always on) |
 | `--add-dir DIR...` | Extra directories the agent may access and edit |
 | `--project DIR` | Project directory |
 | `--configure` | Run the provider setup wizard and exit |
@@ -103,10 +105,11 @@ picopilot reads Claude Code's settings, in this order (later wins):
   to block, JSON decisions). Supported events: `PreToolUse`, `PostToolUse`,
   `UserPromptSubmit`, `SessionStart`, `SessionEnd`, `Stop`, `SubagentStop`,
   `Notification`, `PreCompact`. `disableAllHooks` turns them off.
-- **MCP servers**: from `~/.claude.json`, the project's `.mcp.json`, and
-  `--mcp-config`.
-- **Auto-compaction**: at `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` percent of the
-  context window (default 80).
+- **MCP servers**: from `~/.claude.json` and the project's `.mcp.json`, off
+  until enabled with `/mcp enable NAME`; `--mcp-config` servers are always on.
+- **Auto-compaction**: between turns, once fewer than a quarter of the prompt
+  budget (at most 16K tokens) is left, or at `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`
+  percent. The runtime compacts by itself only past 94%, mid-turn.
 
 ## In the session
 
@@ -126,7 +129,8 @@ skills that are user-invocable also appear, and are sent to the model.
 | `/plan` | Toggle plan mode |
 | `/add-dir PATH` | Give the agent access to another directory |
 | `/init` | Write a `CLAUDE.md` for the project |
-| `/mcp`, `/hooks`, `/permissions` | Show MCP servers, hooks, permission rules |
+| `/mcp [enable\|disable NAME]` | List MCP servers, or turn one on or off |
+| `/hooks`, `/permissions` | Show hooks, permission rules |
 | `/diff` | Show uncommitted changes |
 | `/copy` | Copy the last response to the clipboard |
 | `/export [file]` | Save the conversation as Markdown |
@@ -154,9 +158,19 @@ shell command and adds its output to the conversation.
 ## Tools, skills and agents
 
 **Tools.** The system prompt is empty and tools are sent as an explicit
-allowlist, to keep context small. Hosted models start with every tool except
-`task` (subagents), whose schema alone costs about 9.5K tokens. Local models
-start with the shell only. Change the selection with `Ctrl+K` or `--tools`.
+allowlist, to keep context small. Every model starts with four tools that
+picopilot implements itself in place of Copilot's: the shell, `view`, `edit`
+and `create`. Their schemas are one line each (about 600 tokens for all four,
+against about 1.6K for Copilot's versions), and their results are capped:
+`view` returns 400 lines or 16 KB at a time with a note on how to continue, and
+shell output keeps its first 50 and last 150 lines within 8 KB, with the full
+output saved to a temporary file. Add Copilot's other tools (`grep`, `glob`,
+`apply_patch`, `task`…) with `Ctrl+K` or `--tools`.
+
+**System prompt.** Empty by default. `--minimal-prompt` adds a short one, and
+`--agents-md` adds `AGENTS.md` (or `CLAUDE.md`) from the project directory and
+its parents. Set them permanently with `minimal_prompt: true` and
+`agents_md: true` at the top of `config.yaml`.
 
 **Skills** are discovered from `.agents/skills`, `.github/skills` and
 `.claude/skills`, in the project and in your home directory (plus
@@ -188,6 +202,15 @@ providers:
 
 Models appear as `<provider>/<model-id>`. Local models must support
 OpenAI-style tool calling to edit files or run commands.
+
+**Context window.** picopilot tells the runtime each model's window so that
+compaction and `/context` work. Set it for all of a provider's models with
+`context_window: 32768` under the provider. For Ollama it is detected: the
+context of a loaded model, else the model's `num_ctx`, else Ollama's default of
+4096 tokens (or `OLLAMA_CONTEXT_LENGTH` if set where picopilot runs). Ollama
+silently cuts prompts longer than that, so raise it on the Ollama server
+(`OLLAMA_CONTEXT_LENGTH=32768 ollama serve`) for real work; a startup warning
+says when picopilot had to assume the default.
 
 ## Development
 

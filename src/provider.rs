@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::time::Duration;
 
@@ -9,6 +9,14 @@ pub const DEFAULT_PROVIDER_NAME: &str = "local";
 pub const DEFAULT_PROVIDER_WIRE_API: &str = "completions";
 pub const DEFAULT_PROVIDER_URL: &str = "http://localhost:11434/v1";
 const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(10);
+/// Ollama's context length when neither the server (`OLLAMA_CONTEXT_LENGTH`) nor the model
+/// (`num_ctx`) sets one.
+const OLLAMA_DEFAULT_CONTEXT: i64 = 4096;
+
+/// Tokens kept free for the reply and for compaction: a quarter of the window, at most 16K.
+pub fn output_reserve(window: i64) -> i64 {
+    (window / 4).min(16_384)
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct ProviderSettings {
@@ -16,6 +24,8 @@ pub struct ProviderSettings {
     pub base_url: String,
     pub wire_api: String,
     pub api_key: Option<String>,
+    /// Context window for every model of this provider, overriding detection.
+    pub context_window: Option<i64>,
 }
 
 impl fmt::Debug for ProviderSettings {
@@ -26,6 +36,7 @@ impl fmt::Debug for ProviderSettings {
             .field("base_url", &self.base_url)
             .field("wire_api", &self.wire_api)
             .field("api_key", &self.api_key.as_ref().map(|_| "<set>"))
+            .field("context_window", &self.context_window)
             .finish()
     }
 }
@@ -49,7 +60,13 @@ impl ProviderSettings {
             base_url,
             wire_api,
             api_key,
+            context_window: None,
         })
+    }
+
+    pub fn with_context_window(mut self, context_window: Option<i64>) -> Self {
+        self.context_window = context_window.filter(|window| *window > 0);
+        self
     }
 
     pub fn default_for(base_url: impl AsRef<str>) -> Result<Self, ProviderError> {
@@ -66,6 +83,7 @@ impl ProviderSettings {
 pub struct ProviderRegistry {
     providers: Vec<NamedProviderConfig>,
     models: Vec<ProviderModelConfig>,
+    warnings: Vec<String>,
 }
 
 impl fmt::Debug for ProviderRegistry {
@@ -112,7 +130,27 @@ impl ProviderRegistry {
         Ok(Self {
             providers: vec![provider],
             models,
+            warnings: Vec::new(),
         })
+    }
+
+    /// Sets each model's context window (`provider/id` → tokens) and the prompt and output
+    /// limits that follow from it.
+    pub fn with_context_windows(mut self, windows: &HashMap<String, i64>) -> Self {
+        for model in &mut self.models {
+            if let Some(&window) = windows.get(&model.id) {
+                let reserve = output_reserve(window);
+                model.max_context_window_tokens = Some(window);
+                model.max_prompt_tokens = Some(window - reserve);
+                model.max_output_tokens = Some(reserve);
+            }
+        }
+        self
+    }
+
+    /// Problems found while discovering the provider, to show as startup warnings.
+    pub fn warnings(&self) -> &[String] {
+        &self.warnings
     }
 
     pub fn providers(&self) -> &[NamedProviderConfig] {
@@ -135,6 +173,7 @@ impl ProviderRegistry {
     pub fn merge(mut self, other: Self) -> Self {
         self.providers.extend(other.providers);
         self.models.extend(other.models);
+        self.warnings.extend(other.warnings);
         self
     }
 }
@@ -145,6 +184,7 @@ impl FromIterator<ProviderRegistry> for ProviderRegistry {
             ProviderRegistry {
                 providers: Vec::new(),
                 models: Vec::new(),
+                warnings: Vec::new(),
             },
             ProviderRegistry::merge,
         )
@@ -294,7 +334,192 @@ pub async fn discover(settings: &ProviderSettings) -> Result<ProviderRegistry, P
     }
     let body = response.text().await.map_err(ProviderError::Request)?;
     let model_ids = parse_model_catalog(&body)?;
-    ProviderRegistry::from_model_ids(settings, model_ids)
+    let mut registry = ProviderRegistry::from_model_ids(settings, &model_ids)?;
+    let windows: HashMap<String, i64> = match settings.context_window {
+        Some(window) => model_ids.iter().map(|id| (id.clone(), window)).collect(),
+        None => match ollama_contexts(&client, &base_url, &model_ids).await {
+            Some(contexts) => {
+                let default = std::env::var("OLLAMA_CONTEXT_LENGTH")
+                    .ok()
+                    .and_then(|value| value.trim().parse().ok())
+                    .filter(|value: &i64| *value > 0)
+                    .unwrap_or(OLLAMA_DEFAULT_CONTEXT);
+                let mut assumed = 0;
+                let windows = contexts
+                    .into_iter()
+                    .map(|(id, context)| {
+                        let (window, guessed) = context.window(default);
+                        assumed += usize::from(guessed);
+                        (id, window)
+                    })
+                    .collect();
+                if assumed > 0 {
+                    registry.warnings.push(format!(
+                        "provider '{}': assuming Ollama runs {assumed} model(s) with a \
+                         {default}-token context, as Ollama silently truncates longer prompts. \
+                         Set OLLAMA_CONTEXT_LENGTH for the Ollama server, or context_window \
+                         under this provider in config.yaml.",
+                        settings.name
+                    ));
+                }
+                windows
+            }
+            None => HashMap::new(),
+        },
+    };
+    registry = registry.with_context_windows(&windows);
+    Ok(registry)
+}
+
+/// What Ollama reports about one model's context.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct OllamaContext {
+    /// The context the model is loaded with (`/api/ps`), set by its `num_ctx`, or unlimited for a
+    /// cloud model.
+    served: Option<i64>,
+    /// The longest context the model supports.
+    max: Option<i64>,
+}
+
+impl OllamaContext {
+    /// The usable window, and whether it rests on the assumed server default.
+    fn window(self, default: i64) -> (i64, bool) {
+        let (served, guessed) = match (self.served, self.max) {
+            (Some(served), _) => (served, false),
+            (None, Some(max)) if max <= default => (max, false),
+            (None, _) => (default, true),
+        };
+        (self.max.map_or(served, |max| served.min(max)), guessed)
+    }
+}
+
+/// Context details for each model when `base_url` is an Ollama server (`…/v1`), or `None`.
+async fn ollama_contexts(
+    client: &reqwest::Client,
+    base_url: &str,
+    model_ids: &[String],
+) -> Option<HashMap<String, OllamaContext>> {
+    let root = base_url
+        .strip_suffix("/v1")
+        .filter(|_| may_be_ollama(base_url))?;
+    let tags: serde_json::Value = client
+        .get(format!("{root}/api/tags"))
+        .send()
+        .await
+        .ok()?
+        .json()
+        .await
+        .ok()?;
+    // name → (longest context, whether Ollama forwards the model to its cloud)
+    let listed: HashMap<String, (Option<i64>, bool)> = tags
+        .get("models")?
+        .as_array()?
+        .iter()
+        .filter_map(|model| {
+            Some((
+                model.get("name")?.as_str()?.to_string(),
+                (
+                    model
+                        .pointer("/details/context_length")
+                        .and_then(|v| v.as_i64()),
+                    model.get("remote_host").is_some(),
+                ),
+            ))
+        })
+        .collect();
+    let loaded: HashMap<String, i64> = match client.get(format!("{root}/api/ps")).send().await {
+        Ok(response) => response
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|ps| {
+                Some(
+                    ps.get("models")?
+                        .as_array()?
+                        .iter()
+                        .filter_map(|model| {
+                            Some((
+                                model.get("name")?.as_str()?.to_string(),
+                                model.get("context_length")?.as_i64()?,
+                            ))
+                        })
+                        .collect(),
+                )
+            })
+            .unwrap_or_default(),
+        Err(_) => HashMap::new(),
+    };
+    let shows = model_ids.iter().map(|id| async move {
+        let show = client
+            .post(format!("{root}/api/show"))
+            .json(&serde_json::json!({ "model": id }))
+            .send()
+            .await
+            .ok()?
+            .json::<serde_json::Value>()
+            .await
+            .ok()?;
+        Some((id.clone(), show))
+    });
+    let shows: HashMap<String, serde_json::Value> = futures_util::future::join_all(shows)
+        .await
+        .into_iter()
+        .flatten()
+        .collect();
+    Some(
+        model_ids
+            .iter()
+            .map(|id| {
+                let show = shows.get(id);
+                let (listed_max, cloud) = listed.get(id).copied().unwrap_or_default();
+                let max = listed_max.or_else(|| show.and_then(ollama_max_context));
+                let context = OllamaContext {
+                    served: loaded
+                        .get(id)
+                        .copied()
+                        .or_else(|| show.and_then(ollama_num_ctx))
+                        .or(max.filter(|_| cloud)),
+                    max,
+                };
+                (id.clone(), context)
+            })
+            .collect(),
+    )
+}
+
+/// True for a URL on Ollama's port or a local or private host, the only ones probed for Ollama's
+/// API, so public providers get no extra requests.
+fn may_be_ollama(base_url: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(base_url) else {
+        return false;
+    };
+    if url.port() == Some(11434) {
+        return true;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    match host.trim_matches(['[', ']']).parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(ip)) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        Ok(std::net::IpAddr::V6(ip)) => ip.is_loopback(),
+        Err(_) => host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local"),
+    }
+}
+
+/// `num_ctx` from a model's Modelfile parameters (`/api/show` → `parameters`).
+fn ollama_num_ctx(show: &serde_json::Value) -> Option<i64> {
+    show.get("parameters")?.as_str()?.lines().find_map(|line| {
+        let mut words = line.split_whitespace();
+        (words.next()? == "num_ctx").then(|| words.next()?.parse().ok())?
+    })
+}
+
+/// The model's trained context length (`/api/show` → `model_info.<arch>.context_length`).
+fn ollama_max_context(show: &serde_json::Value) -> Option<i64> {
+    show.get("model_info")?
+        .as_object()?
+        .iter()
+        .find_map(|(key, value)| key.ends_with(".context_length").then(|| value.as_i64())?)
 }
 
 #[cfg(test)]
@@ -604,5 +829,56 @@ mod tests {
         server.join().expect("mock server should finish");
 
         assert!(matches!(error, ProviderError::MalformedResponse(_)));
+    }
+}
+#[cfg(test)]
+mod context_tests {
+    use super::*;
+
+    #[test]
+    fn ollama_window_prefers_served_context_and_flags_the_assumed_default() {
+        let context = |served, max| OllamaContext { served, max };
+        assert_eq!(context(Some(8192), Some(32768)).window(4096), (8192, false));
+        assert_eq!(context(None, Some(32768)).window(4096), (4096, true));
+        assert_eq!(context(None, Some(2048)).window(4096), (2048, false));
+        assert_eq!(
+            context(Some(200_000), Some(131_072)).window(4096),
+            (131_072, false)
+        );
+        assert_eq!(context(None, None).window(4096), (4096, true));
+    }
+
+    #[test]
+    fn reads_num_ctx_and_trained_context_from_api_show() {
+        let show = serde_json::json!({
+            "parameters": "stop \"<end>\"\nnum_ctx                        128000\ntop_k 64",
+            "model_info": {"gemma3.context_length": 131072, "gemma3.block_count": 34}
+        });
+        assert_eq!(ollama_num_ctx(&show), Some(128_000));
+        assert_eq!(ollama_max_context(&show), Some(131_072));
+        assert_eq!(ollama_num_ctx(&serde_json::json!({})), None);
+    }
+
+    #[test]
+    fn context_windows_set_prompt_and_output_limits() {
+        let settings = ProviderSettings::default_for("http://localhost:11434/v1").unwrap();
+        let registry = ProviderRegistry::from_model_ids(&settings, ["a", "b"])
+            .unwrap()
+            .with_context_windows(&HashMap::from([("a".to_string(), 32_768)]));
+        let a = &registry.models()[0];
+        assert_eq!(a.max_context_window_tokens, Some(32_768));
+        assert_eq!(a.max_prompt_tokens, Some(24_576));
+        assert_eq!(a.max_output_tokens, Some(8_192));
+        assert_eq!(registry.models()[1].max_context_window_tokens, None);
+        assert_eq!(output_reserve(1_000_000), 16_384);
+    }
+
+    #[test]
+    fn probes_only_local_or_ollama_port_urls() {
+        assert!(may_be_ollama("http://localhost:11434/v1"));
+        assert!(may_be_ollama("http://gpu-box:11434/v1"));
+        assert!(may_be_ollama("http://192.168.1.20:8080/v1"));
+        assert!(!may_be_ollama("https://api.openai.com/v1"));
+        assert!(!may_be_ollama("https://openrouter.ai/api/v1"));
     }
 }

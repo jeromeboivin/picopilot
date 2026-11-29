@@ -60,12 +60,21 @@ pub fn mcp_servers(
     home: Option<&Path>,
     extra: &[PathBuf],
 ) -> IndexMap<String, McpServerConfig> {
-    let mut servers = IndexMap::new();
     let documents = home
         .and_then(|home| read_json(&home.join(".claude.json")))
         .into_iter()
         .chain(read_json(&project.join(".mcp.json")))
         .chain(extra.iter().filter_map(|path| read_json(path)));
+    servers_in(documents)
+}
+
+/// MCP servers of the `--mcp-config` files only.
+pub fn mcp_config_servers(files: &[PathBuf]) -> IndexMap<String, McpServerConfig> {
+    servers_in(files.iter().filter_map(|path| read_json(path)))
+}
+
+fn servers_in(documents: impl Iterator<Item = Value>) -> IndexMap<String, McpServerConfig> {
+    let mut servers = IndexMap::new();
     for document in documents {
         for (name, server) in document["mcpServers"].as_object().into_iter().flatten() {
             let mut server = server.clone();
@@ -124,6 +133,13 @@ mod tests {
         let servers = mcp_servers(&dir, None, &[]);
         assert!(matches!(servers["local"], McpServerConfig::Stdio(_)));
         assert!(matches!(servers["web"], McpServerConfig::Http(_)));
+        assert_eq!(
+            mcp_config_servers(&[dir.join(".mcp.json")])
+                .keys()
+                .collect::<Vec<_>>(),
+            ["local", "web"]
+        );
+        assert!(mcp_config_servers(&[]).is_empty());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

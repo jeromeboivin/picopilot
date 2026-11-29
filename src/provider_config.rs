@@ -66,6 +66,9 @@ pub struct ProviderConfigFile {
 
     #[serde(default)]
     pub providers: BTreeMap<String, ProviderProfile>,
+
+    #[serde(flatten)]
+    pub prompt: PromptOptions,
 }
 
 impl ProviderConfigFile {
@@ -74,8 +77,20 @@ impl ProviderConfigFile {
             default_provider: default_provider.into(),
             copilot: None,
             providers: BTreeMap::new(),
+            prompt: PromptOptions::default(),
         }
     }
+}
+
+/// Opt-in additions to the otherwise empty system prompt (`config.yaml` top level).
+#[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
+pub struct PromptOptions {
+    /// A short prompt with the working directory, OS, date and tool guidance.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub minimal_prompt: bool,
+    /// The project's AGENTS.md files (CLAUDE.md where a directory has none).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub agents_md: bool,
 }
 
 /// Remembered per-provider defaults for the hosted Copilot provider (spec §1.2). Structurally
@@ -107,6 +122,11 @@ pub struct ProviderProfile {
     pub default_reasoning_effort: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub default_context_tier: Option<String>,
+
+    /// Context window in tokens for every model of this provider. Unset: detected for Ollama,
+    /// left to the runtime otherwise.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub context_window: Option<i64>,
 }
 
 impl ProviderProfile {
@@ -118,6 +138,7 @@ impl ProviderProfile {
             default_model: None,
             default_reasoning_effort: None,
             default_context_tier: None,
+            context_window: None,
         }
     }
 }
@@ -138,6 +159,7 @@ impl fmt::Debug for ProviderProfile {
             .field("default_model", &self.default_model)
             .field("default_reasoning_effort", &self.default_reasoning_effort)
             .field("default_context_tier", &self.default_context_tier)
+            .field("context_window", &self.context_window)
             .finish()
     }
 }
