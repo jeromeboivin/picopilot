@@ -136,6 +136,8 @@ enum KnownTool {
     Write,
     Grep,
     Glob,
+    /// Copilot's `apply_patch`: one patch text naming the file it updates or adds.
+    Patch,
     Unknown,
 }
 
@@ -146,7 +148,7 @@ fn known_tool(tool_name: &str) -> KnownTool {
         || normalized.contains("powershell")
     {
         KnownTool::Bash
-    } else if normalized == "read" || normalized.ends_with("_read") {
+    } else if normalized == "read" || normalized == "view" || normalized.ends_with("_read") {
         KnownTool::Read
     } else if normalized == "edit" || normalized.ends_with("_edit") {
         KnownTool::Edit
@@ -158,6 +160,8 @@ fn known_tool(tool_name: &str) -> KnownTool {
         KnownTool::Grep
     } else if normalized == "glob" || normalized.ends_with("_glob") {
         KnownTool::Glob
+    } else if normalized == "apply_patch" {
+        KnownTool::Patch
     } else {
         KnownTool::Unknown
     }
@@ -172,8 +176,36 @@ pub fn tool_user_facing_name(tool_name: &str) -> String {
         KnownTool::Write => "Write".to_string(),
         KnownTool::Grep => "Grep".to_string(),
         KnownTool::Glob => "Glob".to_string(),
+        KnownTool::Patch => "Update".to_string(),
         KnownTool::Unknown => readable_fallback_name(tool_name),
     }
+}
+
+pub(crate) fn is_patch_tool(tool_name: &str) -> bool {
+    known_tool(tool_name) == KnownTool::Patch
+}
+
+pub(crate) fn is_read_tool(tool_name: &str) -> bool {
+    known_tool(tool_name) == KnownTool::Read
+}
+
+/// The file an `apply_patch` call targets and whether the patch creates it.
+fn patch_target(arguments: &Value) -> Option<(bool, String)> {
+    let text = match arguments {
+        Value::String(text) => text.as_str(),
+        value => ["input", "patch"]
+            .iter()
+            .find_map(|key| value.get(key).and_then(Value::as_str))?,
+    };
+    [("*** Update File: ", false), ("*** Add File: ", true)]
+        .iter()
+        .find_map(|(marker, created)| {
+            let start = text.find(marker)? + marker.len();
+            let rest = &text[start..];
+            let end = rest.find(['\n', '\r']).unwrap_or(rest.len());
+            let path = rest[..end].split(" ***").next().unwrap_or_default().trim();
+            (!path.is_empty()).then(|| (*created, path.to_string()))
+        })
 }
 
 pub fn tool_header_name(tool_name: &str, arguments: Option<&Value>) -> String {
@@ -181,6 +213,13 @@ pub fn tool_header_name(tool_name: &str, arguments: Option<&Value>) -> String {
         KnownTool::Edit if file_edit_source(tool_name, arguments).is_some() => "Update".to_string(),
         KnownTool::Create | KnownTool::Write
             if file_edit_source(tool_name, arguments).is_some() =>
+        {
+            "Create".to_string()
+        }
+        KnownTool::Patch
+            if arguments
+                .and_then(patch_target)
+                .is_some_and(|(created, _)| created) =>
         {
             "Create".to_string()
         }
@@ -203,6 +242,9 @@ pub fn tool_summary(
         KnownTool::Read => read_summary(arguments, cwd, verbose),
         KnownTool::Edit | KnownTool::Create | KnownTool::Write => edit_summary(arguments, cwd),
         KnownTool::Grep | KnownTool::Glob => search_summary(arguments, cwd),
+        KnownTool::Patch => patch_target(arguments)
+            .map(|(_, path)| display_path(&path, cwd))
+            .unwrap_or_default(),
         KnownTool::Unknown => unknown_summary(arguments),
     }
 }
@@ -427,7 +469,7 @@ fn readable_fallback_name(tool_name: &str) -> String {
 }
 
 fn display_path(path: &str, cwd: &Path) -> String {
-    let path = Path::new(path);
+    let path = Path::new(path.strip_prefix("./").unwrap_or(path));
     let display = if let Ok(relative) = path.strip_prefix(cwd) {
         relative.to_path_buf()
     } else if let Some(home) = home_directory().and_then(|home| path.strip_prefix(home).ok()) {
@@ -494,7 +536,7 @@ mod tests {
     use serde_json::json;
     use std::path::Path;
 
-    use super::{tool_summary, tool_user_facing_name};
+    use super::{tool_header_name, tool_summary, tool_user_facing_name};
 
     #[test]
     fn test_platform_override_is_scoped_and_restored() {
@@ -681,5 +723,25 @@ mod tests {
             ),
             "value: \"hello\""
         );
+    }
+
+    #[test]
+    fn copilot_view_and_apply_patch_render_as_claude_read_and_update() {
+        let cwd = Path::new("/work");
+        let view = json!({"path": "/work/src/main.rs"});
+        assert_eq!(tool_header_name("view", Some(&view)), "Read");
+        assert_eq!(tool_summary("view", Some(&view), cwd, false), "src/main.rs");
+
+        let update =
+            json!("*** Begin Patch\n*** Update File: /work/a.py\n@@\n-x\n+y\n*** End Patch");
+        assert_eq!(tool_header_name("apply_patch", Some(&update)), "Update");
+        assert_eq!(
+            tool_summary("apply_patch", Some(&update), cwd, false),
+            "a.py"
+        );
+
+        let add = json!({"input": "*** Begin Patch\n*** Add File: /work/b.py\n+z\n*** End Patch"});
+        assert_eq!(tool_header_name("apply_patch", Some(&add)), "Create");
+        assert_eq!(tool_summary("apply_patch", Some(&add), cwd, false), "b.py");
     }
 }

@@ -19,6 +19,8 @@ pub enum ApprovalCategory {
     Shell,
     Task,
     ExternalWrite,
+    /// A write inside the project, asked like Claude's default mode unless edits are accepted.
+    Edit,
     /// A read or edit that an `ask` permission rule sends to the user.
     File,
     Mcp,
@@ -30,13 +32,14 @@ impl ApprovalCategory {
             Self::Shell => "shell",
             Self::Task => "task",
             Self::ExternalWrite => "external write",
+            Self::Edit => "file edit",
             Self::File => "file access",
             Self::Mcp => "MCP tool",
         }
     }
 
     pub fn supports_trust(self) -> bool {
-        matches!(self, Self::Shell | Self::Task)
+        matches!(self, Self::Shell | Self::Task | Self::Edit)
     }
 }
 
@@ -52,6 +55,8 @@ pub struct ApprovalRequest {
     pub category: ApprovalCategory,
     pub tool_name: String,
     pub details: String,
+    /// The unified diff of a proposed file write, shown in the prompt.
+    pub preview: Option<String>,
     pub respond_to: oneshot::Sender<ApprovalDecision>,
 }
 
@@ -59,6 +64,8 @@ pub struct ApprovalRequest {
 struct PersistedTrust {
     shell: bool,
     task: bool,
+    #[serde(default)]
+    edit: bool,
 }
 
 struct TrustStore {
@@ -85,6 +92,7 @@ impl TrustStore {
         match category {
             ApprovalCategory::Shell => trust.shell,
             ApprovalCategory::Task => trust.task,
+            ApprovalCategory::Edit => trust.edit,
             ApprovalCategory::ExternalWrite | ApprovalCategory::File | ApprovalCategory::Mcp => {
                 false
             }
@@ -102,6 +110,7 @@ impl TrustStore {
         match category {
             ApprovalCategory::Shell => trust.shell = true,
             ApprovalCategory::Task => trust.task = true,
+            ApprovalCategory::Edit => trust.edit = true,
             ApprovalCategory::ExternalWrite | ApprovalCategory::File | ApprovalCategory::Mcp => {
                 return Ok(())
             }
@@ -127,6 +136,7 @@ impl TrustStore {
 pub fn permission_handler(
     workspace_root: PathBuf,
     approve_all: bool,
+    accept_edits: bool,
     rules: PermissionRules,
 ) -> (
     Arc<dyn PermissionHandler>,
@@ -136,6 +146,7 @@ pub fn permission_handler(
     let handler = PermissionGate {
         workspace_root,
         approve_all,
+        accept_edits,
         rules,
         requests,
         trust_store: TrustStore::new(default_trust_directory()),
@@ -146,6 +157,8 @@ pub fn permission_handler(
 struct PermissionGate {
     workspace_root: PathBuf,
     approve_all: bool,
+    /// `--permission-mode acceptEdits`: project writes need no confirmation.
+    accept_edits: bool,
     rules: PermissionRules,
     requests: mpsc::UnboundedSender<ApprovalRequest>,
     trust_store: TrustStore,
@@ -183,9 +196,9 @@ impl PermissionHandler for PermissionGate {
                         details: subject,
                     }
                 }
-                None => classify_request(&data, &self.workspace_root),
+                None => classify_request(&data, &self.workspace_root, self.accept_edits),
             },
-            None => classify_request(&data, &self.workspace_root),
+            None => classify_request(&data, &self.workspace_root, self.accept_edits),
         };
         if self.approve_all && !forced_ask {
             return PermissionResult::approve_once();
@@ -206,10 +219,18 @@ impl PermissionHandler for PermissionGate {
                 }
 
                 let (respond_to, response) = oneshot::channel();
+                let preview = matches!(
+                    category,
+                    ApprovalCategory::Edit | ApprovalCategory::ExternalWrite
+                )
+                .then(|| first_string(&data.extra, &["diff"]))
+                .flatten()
+                .filter(|diff| !diff.trim().is_empty());
                 let request = ApprovalRequest {
                     category,
                     tool_name,
                     details,
+                    preview,
                     respond_to,
                 };
                 if self.requests.send(request).is_err() {
@@ -306,7 +327,11 @@ enum PolicyDecision {
     },
 }
 
-fn classify_request(data: &PermissionRequestData, workspace_root: &Path) -> PolicyDecision {
+fn classify_request(
+    data: &PermissionRequestData,
+    workspace_root: &Path,
+    accept_edits: bool,
+) -> PolicyDecision {
     let tool_name = first_string(
         &data.extra,
         &["toolName", "tool_name", "tool", "name", "identifier"],
@@ -326,12 +351,18 @@ fn classify_request(data: &PermissionRequestData, workspace_root: &Path) -> Poli
     match data.kind {
         Some(PermissionRequestKind::Read) => PolicyDecision::Approve,
         Some(PermissionRequestKind::Write) => {
-            if write_paths_are_safe(&data.extra, workspace_root) {
-                PolicyDecision::Approve
-            } else {
+            if !write_paths_are_safe(&data.extra, workspace_root) {
                 PolicyDecision::Confirm {
                     category: ApprovalCategory::ExternalWrite,
                     details: request_details(&data.extra, ApprovalCategory::ExternalWrite),
+                    tool_name,
+                }
+            } else if accept_edits {
+                PolicyDecision::Approve
+            } else {
+                PolicyDecision::Confirm {
+                    category: ApprovalCategory::Edit,
+                    details: request_details(&data.extra, ApprovalCategory::Edit),
                     tool_name,
                 }
             }
@@ -342,7 +373,7 @@ fn classify_request(data: &PermissionRequestData, workspace_root: &Path) -> Poli
             tool_name,
         },
         Some(PermissionRequestKind::Unknown) | None => {
-            match inferred_policy(&tool_name, &data.extra, workspace_root) {
+            match inferred_policy(&tool_name, &data.extra, workspace_root, accept_edits) {
                 InferredPolicy::Approve => PolicyDecision::Approve,
                 InferredPolicy::Deny => PolicyDecision::Deny(
                     "picopilot does not permit this permission category".to_string(),
@@ -359,6 +390,7 @@ fn classify_request(data: &PermissionRequestData, workspace_root: &Path) -> Poli
                 },
                 InferredPolicy::Confirm(
                     category @ (ApprovalCategory::ExternalWrite
+                    | ApprovalCategory::Edit
                     | ApprovalCategory::File
                     | ApprovalCategory::Mcp),
                 ) => PolicyDecision::Confirm {
@@ -389,7 +421,12 @@ enum InferredPolicy {
     Confirm(ApprovalCategory),
 }
 
-fn inferred_policy(tool_name: &str, extra: &Value, workspace_root: &Path) -> InferredPolicy {
+fn inferred_policy(
+    tool_name: &str,
+    extra: &Value,
+    workspace_root: &Path,
+    accept_edits: bool,
+) -> InferredPolicy {
     if is_task_tool(tool_name) {
         return InferredPolicy::Confirm(ApprovalCategory::Task);
     }
@@ -397,11 +434,13 @@ fn inferred_policy(tool_name: &str, extra: &Value, workspace_root: &Path) -> Inf
     if matches!(lower.as_str(), "view" | "read" | "grep" | "glob") {
         return InferredPolicy::Approve;
     }
-    if matches!(lower.as_str(), "edit" | "create") {
-        return if write_paths_are_safe(extra, workspace_root) {
+    if matches!(lower.as_str(), "edit" | "create" | "apply_patch") {
+        return if !write_paths_are_safe(extra, workspace_root) {
+            InferredPolicy::Confirm(ApprovalCategory::ExternalWrite)
+        } else if accept_edits {
             InferredPolicy::Approve
         } else {
-            InferredPolicy::Confirm(ApprovalCategory::ExternalWrite)
+            InferredPolicy::Confirm(ApprovalCategory::Edit)
         };
     }
     if lower.contains("shell") || lower.contains("bash") || lower.contains("powershell") {
@@ -422,14 +461,14 @@ fn is_task_tool(tool_name: &str) -> bool {
 
 fn request_details(extra: &Value, category: ApprovalCategory) -> String {
     let keys = match category {
-        ApprovalCategory::Shell => ["fullCommandText", "command", "cmd", "script"],
-        ApprovalCategory::Task => ["prompt", "description", "task", "agentName"],
-        ApprovalCategory::ExternalWrite | ApprovalCategory::File => {
-            ["path", "filePath", "file_path", "description"]
+        ApprovalCategory::Shell => &["fullCommandText", "command", "cmd", "script"][..],
+        ApprovalCategory::Task => &["prompt", "description", "task", "agentName"],
+        ApprovalCategory::ExternalWrite | ApprovalCategory::Edit | ApprovalCategory::File => {
+            &["path", "filePath", "fileName", "file_path", "description"]
         }
-        ApprovalCategory::Mcp => ["serverName", "toolName", "toolTitle", "name"],
+        ApprovalCategory::Mcp => &["serverName", "toolName", "toolTitle", "name"],
     };
-    first_string(extra, &keys).unwrap_or_else(|| "details unavailable".to_string())
+    first_string(extra, keys).unwrap_or_else(|| "details unavailable".to_string())
 }
 
 /// Directories granted with `--add-dir`/`/add-dir`; writes there are treated like project writes.
@@ -456,6 +495,7 @@ fn write_paths_are_safe(extra: &Value, workspace_root: &Path) -> bool {
         &[
             "path",
             "filePath",
+            "fileName",
             "file_path",
             "possiblePaths",
             "possible_paths",
@@ -614,6 +654,7 @@ mod tests {
         let (handler, mut requests) = permission_handler(
             std::env::current_dir().unwrap(),
             false,
+            false,
             crate::rules::PermissionRules::default(),
         );
         let request = PermissionRequestData {
@@ -635,11 +676,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn auto_approves_writes_inside_the_workspace() {
+    async fn accept_edits_mode_approves_writes_inside_the_workspace() {
         let workspace = std::env::current_dir().unwrap();
         let (handler, mut requests) = permission_handler(
             workspace.clone(),
             false,
+            true,
             crate::rules::PermissionRules::default(),
         );
         let request = PermissionRequestData {
@@ -660,6 +702,47 @@ mod tests {
 
         assert!(matches!(result, PermissionResult::Decision { .. }));
         assert!(requests.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn asks_before_workspace_edits_with_a_diff_until_edits_are_trusted() {
+        let (handler, mut requests, trust_directory) = test_gate();
+        let workspace = std::env::current_dir().unwrap();
+        let write = |id: &'static str| {
+            let handler = handler.clone();
+            let path = workspace.join("src").join("lib.rs");
+            tokio::spawn(async move {
+                handler
+                    .handle(
+                        SessionId::from("session-edit"),
+                        RequestId::new(id),
+                        PermissionRequestData {
+                            kind: Some(PermissionRequestKind::Write),
+                            extra: json!({ "fileName": path, "diff": "@@ -1 +1 @@\n-a\n+b\n" }),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+            })
+        };
+        let first = write("edit-1");
+        let request = requests.recv().await.expect("project edit should ask");
+        assert_eq!(request.category, ApprovalCategory::Edit);
+        assert!(request.category.supports_trust());
+        assert!(request.preview.as_deref().unwrap().contains("+b"));
+        request.respond_to.send(ApprovalDecision::Trust).unwrap();
+        assert!(matches!(
+            first.await.unwrap(),
+            PermissionResult::Decision { .. }
+        ));
+
+        let second = write("edit-2").await.unwrap();
+        assert!(matches!(second, PermissionResult::Decision { .. }));
+        assert!(
+            requests.try_recv().is_err(),
+            "trusted edits must not ask again"
+        );
+        cleanup_trust_directory(trust_directory);
     }
 
     #[tokio::test]
@@ -713,6 +796,7 @@ mod tests {
     async fn rejects_unsupported_permission_categories() {
         let (handler, mut requests) = permission_handler(
             std::env::current_dir().unwrap(),
+            false,
             false,
             crate::rules::PermissionRules::default(),
         );
@@ -904,6 +988,7 @@ mod tests {
         let (requests, receiver) = mpsc::unbounded_channel();
         let gate = PermissionGate {
             approve_all: false,
+            accept_edits: false,
             rules: crate::rules::PermissionRules::default(),
             workspace_root: std::env::current_dir().unwrap(),
             requests,

@@ -14,12 +14,12 @@ use ratatui::{Frame, Terminal, TerminalOptions, Viewport};
 
 use crate::ansi::parse_sanitized_ansi;
 use crate::events::ShellCompletion;
-use crate::file_diff::{build_file_diff, DiffRow, DiffRowKind, FileDiff};
+use crate::file_diff::{build_file_diff, parse_unified_diff, DiffRow, DiffRowKind, FileDiff};
 use crate::markdown::assistant_markdown_lines_for_widths;
 use crate::palette;
 use crate::tool_rendering::{
-    file_edit_source, is_silent_shell_command, tool_header_name, tool_summary,
-    tool_user_facing_name,
+    file_edit_source, is_patch_tool, is_read_tool, is_silent_shell_command, tool_header_name,
+    tool_summary, tool_user_facing_name,
 };
 pub use crate::tool_rendering::{
     ToolCallState, ToolHeaderPayload, ToolPlatform, ToolProgressKind, ToolProgressPayload,
@@ -219,13 +219,15 @@ pub struct AgentLaunchPayload {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchedAgentPayload {
     pub agent: String,
+    pub description: String,
     pub prompt: String,
     pub state: ToolCallState,
     pub error: Option<String>,
     pub response: Option<String>,
+    pub duration_ms: Option<i64>,
+    pub total_tool_calls: Option<i64>,
+    pub total_tokens: Option<i64>,
 }
-
-const AGENT_RESPONSE_PREVIEW_LINES: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CachedRender {
@@ -941,6 +943,33 @@ fn render_tool_result(
     let shell_error =
         shell_exit_code(result.shell_completion.as_ref()).is_some_and(|exit_code| exit_code != 0);
     if result.state == ToolResultState::Success && !is_shell {
+        let diff = if is_patch_tool(&result.tool_name) {
+            parse_unified_diff(&result.content)
+        } else {
+            None
+        };
+        if let Some(diff) = diff {
+            return render_file_edit_result(
+                kind,
+                &diff,
+                width,
+                tool_is_nested(kind, result.nested()),
+            );
+        }
+        if is_read_tool(&result.tool_name) && !verbose {
+            let is_dir = result
+                .arguments
+                .as_ref()
+                .and_then(|arguments| arguments.get("path").or(arguments.get("file_path")))
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|path| result.cwd.join(path).is_dir());
+            return render_tool_body(
+                &[read_result_summary(&result.content, is_dir)],
+                width,
+                tool_is_nested(kind, result.nested()),
+                Style::default().fg(palette::TEXT),
+            );
+        }
         if let Some(source) = file_edit_source(&result.tool_name, result.arguments.as_ref()) {
             if let Some(diff) = build_file_diff(&source.old_text, &source.new_text) {
                 return render_file_edit_result(
@@ -1006,6 +1035,36 @@ fn render_tool_result(
     )
 }
 
+/// Claude's collapsed read result: `Read N lines`, or `Listed N paths` for a directory.
+/// Copilot's `view` reports contents as a unified diff whose hunk body is the file.
+fn read_result_summary(content: &str, is_dir: bool) -> Line<'static> {
+    let count = match content.find("\n@@") {
+        Some(start) => content[start + 1..]
+            .trim_end()
+            .lines()
+            .skip(1)
+            .filter(|line| !line.starts_with('\\'))
+            .count(),
+        None => content
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .count(),
+    };
+    let (verb, noun) = if is_dir {
+        ("Listed", "path")
+    } else {
+        ("Read", "line")
+    };
+    Line::from(vec![
+        Span::raw(format!("{verb} ")),
+        Span::styled(
+            count.to_string(),
+            Style::default().add_modifier(ratatui::style::Modifier::BOLD),
+        ),
+        Span::raw(format!(" {noun}{}", if count == 1 { "" } else { "s" })),
+    ])
+}
+
 fn render_file_edit_result(
     _kind: LiveEntryKind,
     diff: &FileDiff,
@@ -1013,9 +1072,6 @@ fn render_file_edit_result(
     nested: bool,
 ) -> Vec<Line<'static>> {
     let mut rendered = Vec::new();
-    if !nested {
-        rendered.push(Line::default());
-    }
 
     let body_width = width.saturating_sub(if nested {
         0
@@ -1086,6 +1142,35 @@ fn render_file_edit_result(
         }
     }
     rendered
+}
+
+/// The proposed edit shown inside an approval prompt, like Claude's `Edit file` preview:
+/// numbered diff rows between dashed `╌` rules, capped at `max_rows` diff rows.
+pub fn render_approval_diff(diff_text: &str, width: usize, max_rows: usize) -> Vec<Line<'static>> {
+    let Some(diff) = parse_unified_diff(diff_text) else {
+        return Vec::new();
+    };
+    let mut rows = render_file_edit_result(LiveEntryKind::Tool, &diff, width, true);
+    rows.remove(0); // the `Added N lines` summary
+    if rows.is_empty() {
+        return Vec::new();
+    }
+    let hidden = rows.len().saturating_sub(max_rows);
+    if hidden > 0 {
+        rows.truncate(max_rows);
+        rows.push(Line::from(Span::styled(
+            format!("… +{hidden} {}", line_word(hidden)),
+            Style::default().fg(palette::INACTIVE),
+        )));
+    }
+    let rule = Line::from(Span::styled(
+        "╌".repeat(width),
+        Style::default().fg(palette::SUBTLE),
+    ));
+    let mut lines = vec![rule.clone()];
+    lines.extend(rows);
+    lines.push(rule);
+    lines
 }
 
 fn file_edit_summary(diff: &FileDiff) -> Line<'static> {
@@ -1703,10 +1788,7 @@ fn render_tool_body(
             fill_style: None,
         },
     );
-    let mut rendered = Vec::with_capacity(wrapped.len() + usize::from(!nested));
-    if !nested {
-        rendered.push(Line::default());
-    }
+    let mut rendered = Vec::with_capacity(wrapped.len());
     for (index, line) in wrapped.into_iter().enumerate() {
         let prefix = if nested {
             ""
@@ -1894,132 +1976,50 @@ fn render_agent_launch(
     platform: ToolPlatform,
     animation_elapsed_ms: u64,
 ) -> Vec<Line<'static>> {
+    // Each launched agent renders like Claude's `Agent(description)` call with a `Done (…)` row.
+    let _ = (platform, animation_elapsed_ms);
     let dim = Style::default()
         .fg(palette::INACTIVE)
         .add_modifier(ratatui::style::Modifier::DIM);
-    let running = launch
-        .agents
-        .iter()
-        .any(|agent| matches!(agent.state, ToolCallState::Running | ToolCallState::Queued));
-    let failed = launch
-        .agents
-        .iter()
-        .any(|agent| matches!(agent.state, ToolCallState::Error | ToolCallState::Cancelled));
-    let (dot, dot_style) = if running {
-        let dot = if tool_dot_visible(animation_elapsed_ms) {
-            platform.dot()
+    let mut lines = Vec::new();
+    for agent in &launch.agents {
+        let description = if agent.description.is_empty() {
+            single_line_content(&agent.prompt)
         } else {
-            " "
+            agent.description.clone()
         };
-        (dot, dim)
-    } else if failed {
-        (platform.dot(), Style::default().fg(palette::ERROR))
-    } else {
-        (platform.dot(), Style::default().fg(palette::SUCCESS))
-    };
-    let count = launch.agents.len();
-    let title = format!(
-        "{count} {} launched",
-        if count == 1 { "agent" } else { "agents" }
-    );
-    let header = tool_header_prefix(dot, dot_style, &title);
-    let mut lines = vec![Line::default(), truncate_line(Line::from(header), width)];
-
-    for (index, agent) in launch.agents.iter().enumerate() {
-        let last = index + 1 == count;
-        let branch = if last { "  └─ " } else { "  ├─ " };
-        let stem = if last { "     " } else { "  │  " };
-        let mention_style = match agent.state {
-            ToolCallState::Error | ToolCallState::Cancelled => Style::default().fg(palette::ERROR),
-            _ => Style::default().fg(palette::TEXT),
+        let subagent = SubagentPayload {
+            tool_call_id: String::new(),
+            description,
+            state: agent.state,
+            error: agent.error.clone(),
+            duration_ms: agent.duration_ms,
+            total_tool_calls: agent.total_tool_calls,
+            total_tokens: agent.total_tokens,
+            agent_id: None,
+        };
+        lines.extend(render_subagent(&subagent, width, false));
+        if matches!(agent.state, ToolCallState::Running | ToolCallState::Queued) {
+            lines.push(Line::from(vec![
+                Span::styled(TOOL_BODY_GUTTER, dim),
+                Span::styled("Running…", dim),
+            ]));
         }
-        .add_modifier(ratatui::style::Modifier::BOLD);
-        lines.push(truncate_line(
-            Line::from(vec![
-                Span::styled(branch, dim),
-                Span::styled(format!("@{}", agent.agent), mention_style),
-            ]),
-            width,
-        ));
-
-        let body_width = width.saturating_sub(UnicodeWidthStr::width(stem));
-        let prompt_lines: Vec<Line<'static>> = if launch.expanded {
-            wrap_lines(
-                &agent
-                    .prompt
-                    .lines()
-                    .map(|line| Line::from(Span::styled(line.to_string(), dim)))
-                    .collect::<Vec<_>>(),
+        if !launch.expanded {
+            continue;
+        }
+        let response = agent.response.as_deref().unwrap_or_default().trim();
+        for line in response.lines() {
+            lines.extend(wrap_lines(
+                &[Line::from(Span::styled(line.trim_end().to_string(), dim))],
                 &WrapSpec {
-                    wrap_width: body_width,
+                    wrap_width: width
+                        .saturating_sub(UnicodeWidthStr::width(TOOL_BODY_CONTINUATION_GUTTER)),
                     fill_width: 0,
-                    first_prefix: Vec::new(),
-                    continuation_prefix: Vec::new(),
+                    first_prefix: vec![Span::raw(TOOL_BODY_CONTINUATION_GUTTER)],
+                    continuation_prefix: vec![Span::raw(TOOL_BODY_CONTINUATION_GUTTER)],
                     fill_style: None,
                 },
-            )
-        } else {
-            let preview = single_line_content(&agent.prompt);
-            if preview.is_empty() {
-                Vec::new()
-            } else {
-                vec![truncate_line_with_ellipsis(
-                    Line::from(Span::styled(preview, dim)),
-                    body_width,
-                )]
-            }
-        };
-        for line in prompt_lines {
-            let mut spans = vec![Span::styled(stem, dim)];
-            spans.extend(line.spans);
-            lines.push(Line::from(spans));
-        }
-        if let Some(response) = agent.response.as_deref() {
-            let response_lines: Vec<&str> = response
-                .trim()
-                .lines()
-                .map(str::trim_end)
-                .collect::<Vec<_>>();
-            let shown = if launch.expanded {
-                response_lines.len()
-            } else {
-                response_lines.len().min(AGENT_RESPONSE_PREVIEW_LINES)
-            };
-            for (line_index, line) in response_lines[..shown].iter().enumerate() {
-                let marker = if line_index == 0 { "⎿  " } else { "   " };
-                lines.push(truncate_line_with_ellipsis(
-                    Line::from(vec![
-                        Span::styled(stem, dim),
-                        Span::styled(marker, dim),
-                        Span::styled(line.to_string(), dim),
-                    ]),
-                    width,
-                ));
-            }
-            let hidden = response_lines.len() - shown;
-            if hidden > 0 {
-                lines.push(Line::from(vec![
-                    Span::styled(stem, dim),
-                    Span::styled(
-                        format!(
-                            "   (+{hidden} {})",
-                            if hidden == 1 { "line" } else { "lines" }
-                        ),
-                        dim,
-                    ),
-                ]));
-            }
-        }
-        if let Some(error) = agent.error.as_deref().filter(|error| !error.is_empty()) {
-            lines.push(truncate_line_with_ellipsis(
-                Line::from(vec![
-                    Span::styled(stem, dim),
-                    Span::styled(
-                        format!("Error: {}", single_line_content(error)),
-                        Style::default().fg(palette::ERROR),
-                    ),
-                ]),
-                width,
             ));
         }
     }
@@ -2039,7 +2039,7 @@ fn render_subagent_header(
             .add_modifier(ratatui::style::Modifier::DIM),
     };
     let dot = ToolPlatform::current().dot();
-    let mut spans = tool_header_prefix(dot, dot_style, "Task");
+    let mut spans = tool_header_prefix(dot, dot_style, "Agent");
     if !subagent.description.is_empty() {
         spans.push(Span::raw(format!("({})", subagent.description)));
     }
@@ -2071,7 +2071,11 @@ fn subagent_summary(subagent: &SubagentPayload) -> Option<Line<'static>> {
     }
     if let Some(tokens) = subagent.total_tokens {
         if tokens >= 0 {
-            details.push(format!("{tokens} tokens"));
+            details.push(if tokens < 1_000 {
+                format!("{tokens} tokens")
+            } else {
+                format!("{:.1}k tokens", tokens as f64 / 1_000.0)
+            });
         }
     }
     if let Some(duration_ms) = subagent.duration_ms {

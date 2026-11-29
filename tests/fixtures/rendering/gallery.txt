@@ -3706,78 +3706,78 @@ span=1 text="Bash allowed once" fg=#ffffff bg=default modifiers=NONE/NONE
 [transcript name=subagent-task-top-level kind=Other platform=WindowsLinux clock=0 verbose=false]
 width=20 lines=5
 line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=20 text="● Task(review render" fg=default bg=default modifiers=NONE/NONE
+line=1 width=20 text="● Agent(review rende" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#4eba65 bg=default modifiers=NONE/NONE
 span=1 text=" " fg=#4eba65 bg=default modifiers=NONE/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
-span=3 text="(review render" fg=default bg=default modifiers=NONE/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=3 text="(review rende" fg=default bg=default modifiers=NONE/NONE
 line=2 width=18 text="  ⎿  Done (4 tool " fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Done (4 tool " fg=default bg=default modifiers=NONE/NONE
-line=3 width=17 text="     uses · 5678 " fg=default bg=default modifiers=NONE/NONE
+line=3 width=17 text="     uses · 5.7k " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
-span=1 text="uses · 5678 " fg=default bg=default modifiers=NONE/NONE
+span=1 text="uses · 5.7k " fg=default bg=default modifiers=NONE/NONE
 line=4 width=17 text="     tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
 width=40 lines=4
 line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=23 text="● Task(review renderer)" fg=default bg=default modifiers=NONE/NONE
+line=1 width=24 text="● Agent(review renderer)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#4eba65 bg=default modifiers=NONE/NONE
 span=1 text=" " fg=#4eba65 bg=default modifiers=NONE/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(review renderer)" fg=default bg=default modifiers=NONE/NONE
-line=2 width=39 text="  ⎿  Done (4 tool uses · 5678 tokens · " fg=default bg=default modifiers=NONE/NONE
+line=2 width=39 text="  ⎿  Done (4 tool uses · 5.7k tokens · " fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
-span=1 text="Done (4 tool uses · 5678 tokens · " fg=default bg=default modifiers=NONE/NONE
+span=1 text="Done (4 tool uses · 5.7k tokens · " fg=default bg=default modifiers=NONE/NONE
 line=3 width=8 text="     1s)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="1s)" fg=default bg=default modifiers=NONE/NONE
 width=80 lines=3
 line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=23 text="● Task(review renderer)" fg=default bg=default modifiers=NONE/NONE
+line=1 width=24 text="● Agent(review renderer)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#4eba65 bg=default modifiers=NONE/NONE
 span=1 text=" " fg=#4eba65 bg=default modifiers=NONE/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(review renderer)" fg=default bg=default modifiers=NONE/NONE
-line=2 width=42 text="  ⎿  Done (4 tool uses · 5678 tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
+line=2 width=42 text="  ⎿  Done (4 tool uses · 5.7k tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
-span=1 text="Done (4 tool uses · 5678 tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
+span=1 text="Done (4 tool uses · 5.7k tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
 width=120 lines=3
 line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=23 text="● Task(review renderer)" fg=default bg=default modifiers=NONE/NONE
+line=1 width=24 text="● Agent(review renderer)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#4eba65 bg=default modifiers=NONE/NONE
 span=1 text=" " fg=#4eba65 bg=default modifiers=NONE/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(review renderer)" fg=default bg=default modifiers=NONE/NONE
-line=2 width=42 text="  ⎿  Done (4 tool uses · 5678 tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
+line=2 width=42 text="  ⎿  Done (4 tool uses · 5.7k tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
-span=1 text="Done (4 tool uses · 5678 tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
+span=1 text="Done (4 tool uses · 5.7k tokens · 1s)" fg=default bg=default modifiers=NONE/NONE
 
 [transcript name=subagent-task-nested kind=ToolNested platform=WindowsLinux clock=0 verbose=false]
 width=20 lines=1
-line=0 width=19 text="● Task(nested task)" fg=default bg=default modifiers=NONE/NONE
+line=0 width=20 text="● Agent(nested task)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" " fg=#999999 bg=default modifiers=DIM/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(nested task)" fg=default bg=default modifiers=NONE/NONE
 width=40 lines=1
-line=0 width=19 text="● Task(nested task)" fg=default bg=default modifiers=NONE/NONE
+line=0 width=20 text="● Agent(nested task)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" " fg=#999999 bg=default modifiers=DIM/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(nested task)" fg=default bg=default modifiers=NONE/NONE
 width=80 lines=1
-line=0 width=19 text="● Task(nested task)" fg=default bg=default modifiers=NONE/NONE
+line=0 width=20 text="● Agent(nested task)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" " fg=#999999 bg=default modifiers=DIM/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(nested task)" fg=default bg=default modifiers=NONE/NONE
 width=120 lines=1
-line=0 width=19 text="● Task(nested task)" fg=default bg=default modifiers=NONE/NONE
+line=0 width=20 text="● Agent(nested task)" fg=default bg=default modifiers=NONE/NONE
 span=0 text="●" fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" " fg=#999999 bg=default modifiers=DIM/NONE
-span=2 text="Task" fg=#ffffff bg=default modifiers=BOLD/NONE
+span=2 text="Agent" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(nested task)" fg=default bg=default modifiers=NONE/NONE
 
 [transcript name=tool-progress-live-output kind=Tool platform=WindowsLinux clock=0 verbose=false]
@@ -3859,59 +3859,51 @@ span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="running +1 lines (0s · timeout 30s)" fg=#999999 bg=default modifiers=DIM/NONE
 
 [transcript name=tool-result-ansi-success kind=Tool platform=WindowsLinux clock=0 verbose=false]
-width=20 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=20 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
-width=40 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=40 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
-width=80 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=80 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
-width=120 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=120 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
 
 [transcript name=tool-result-error kind=Tool platform=WindowsLinux clock=0 verbose=false]
-width=20 lines=4
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=20 text="  ⎿  Error: command " fg=default bg=default modifiers=NONE/NONE
+width=20 lines=3
+line=0 width=20 text="  ⎿  Error: command " fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Error: command " fg=#ff6b80 bg=default modifiers=NONE/NONE
-line=2 width=17 text="     failed with " fg=default bg=default modifiers=NONE/NONE
+line=1 width=17 text="     failed with " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="failed with " fg=#ff6b80 bg=default modifiers=NONE/NONE
-line=3 width=16 text="     exit code 1" fg=default bg=default modifiers=NONE/NONE
+line=2 width=16 text="     exit code 1" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="exit code 1" fg=#ff6b80 bg=default modifiers=NONE/NONE
-width=40 lines=3
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=37 text="  ⎿  Error: command failed with exit " fg=default bg=default modifiers=NONE/NONE
+width=40 lines=2
+line=0 width=37 text="  ⎿  Error: command failed with exit " fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Error: command failed with exit " fg=#ff6b80 bg=default modifiers=NONE/NONE
-line=2 width=11 text="     code 1" fg=default bg=default modifiers=NONE/NONE
+line=1 width=11 text="     code 1" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="code 1" fg=#ff6b80 bg=default modifiers=NONE/NONE
-width=80 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=43 text="  ⎿  Error: command failed with exit code 1" fg=default bg=default modifiers=NONE/NONE
+width=80 lines=1
+line=0 width=43 text="  ⎿  Error: command failed with exit code 1" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Error: command failed with exit code 1" fg=#ff6b80 bg=default modifiers=NONE/NONE
-width=120 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=43 text="  ⎿  Error: command failed with exit code 1" fg=default bg=default modifiers=NONE/NONE
+width=120 lines=1
+line=0 width=43 text="  ⎿  Error: command failed with exit code 1" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Error: command failed with exit code 1" fg=#ff6b80 bg=default modifiers=NONE/NONE
 
@@ -4024,120 +4016,116 @@ span=1 text="printf second line printf third line" fg=default bg=default modifie
 span=2 text=")" fg=default bg=default modifiers=NONE/NONE
 
 [transcript name=edit-diff-context-and-words kind=Tool platform=WindowsLinux clock=0 verbose=false]
-width=20 lines=10
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=19 text="  ⎿  Added 1 line, " fg=default bg=default modifiers=NONE/NONE
+width=20 lines=9
+line=0 width=19 text="  ⎿  Added 1 line, " fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Added " fg=default bg=default modifiers=NONE/NONE
 span=2 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=3 text=" line, " fg=default bg=default modifiers=NONE/NONE
-line=2 width=19 text="     removed 1 line" fg=default bg=default modifiers=NONE/NONE
+line=1 width=19 text="     removed 1 line" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="removed " fg=default bg=default modifiers=NONE/NONE
 span=2 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=3 text=" line" fg=default bg=default modifiers=NONE/NONE
-line=3 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
+line=2 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 1  " fg=#999999 bg=default modifiers=DIM/NONE
 span=2 text="same" fg=#ffffff bg=default modifiers=NONE/NONE
-line=4 width=13 text="      2 -old " fg=default bg=default modifiers=NONE/NONE
+line=3 width=13 text="      2 -old " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 -" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=2 text="old" fg=#ffffff bg=#b3596b modifiers=NONE/NONE
 span=3 text=" " fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
-line=5 width=13 text="        -valu" fg=default bg=default modifiers=NONE/NONE
+line=4 width=13 text="        -valu" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="   -" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=2 text="valu" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
-line=6 width=13 text="        -e   " fg=default bg=default modifiers=NONE/NONE
+line=5 width=13 text="        -e   " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="   -" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=2 text="e" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=3 text="   " fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
-line=7 width=13 text="      2 +new " fg=default bg=default modifiers=NONE/NONE
+line=6 width=13 text="      2 +new " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 +" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=2 text="new" fg=#ffffff bg=#38a660 modifiers=NONE/NONE
 span=3 text=" " fg=#ffffff bg=#225c2b modifiers=NONE/NONE
-line=8 width=13 text="        +valu" fg=default bg=default modifiers=NONE/NONE
+line=7 width=13 text="        +valu" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="   +" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=2 text="valu" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
-line=9 width=13 text="        +e   " fg=default bg=default modifiers=NONE/NONE
+line=8 width=13 text="        +e   " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="   +" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=2 text="e" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=3 text="   " fg=#ffffff bg=#225c2b modifiers=NONE/NONE
-width=40 lines=5
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=33 text="  ⎿  Added 1 line, removed 1 line" fg=default bg=default modifiers=NONE/NONE
+width=40 lines=4
+line=0 width=33 text="  ⎿  Added 1 line, removed 1 line" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Added " fg=default bg=default modifiers=NONE/NONE
 span=2 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=3 text=" line, removed " fg=default bg=default modifiers=NONE/NONE
 span=4 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=5 text=" line" fg=default bg=default modifiers=NONE/NONE
-line=2 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
+line=1 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 1  " fg=#999999 bg=default modifiers=DIM/NONE
 span=2 text="same" fg=#ffffff bg=default modifiers=NONE/NONE
-line=3 width=33 text="      2 -old value               " fg=default bg=default modifiers=NONE/NONE
+line=2 width=33 text="      2 -old value               " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 -" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=2 text="old" fg=#ffffff bg=#b3596b modifiers=NONE/NONE
 span=3 text=" value" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=4 text="               " fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
-line=4 width=33 text="      2 +new value               " fg=default bg=default modifiers=NONE/NONE
+line=3 width=33 text="      2 +new value               " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 +" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=2 text="new" fg=#ffffff bg=#38a660 modifiers=NONE/NONE
 span=3 text=" value" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=4 text="               " fg=#ffffff bg=#225c2b modifiers=NONE/NONE
-width=80 lines=5
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=33 text="  ⎿  Added 1 line, removed 1 line" fg=default bg=default modifiers=NONE/NONE
+width=80 lines=4
+line=0 width=33 text="  ⎿  Added 1 line, removed 1 line" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Added " fg=default bg=default modifiers=NONE/NONE
 span=2 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=3 text=" line, removed " fg=default bg=default modifiers=NONE/NONE
 span=4 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=5 text=" line" fg=default bg=default modifiers=NONE/NONE
-line=2 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
+line=1 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 1  " fg=#999999 bg=default modifiers=DIM/NONE
 span=2 text="same" fg=#ffffff bg=default modifiers=NONE/NONE
-line=3 width=73 text="      2 -old value                                                       " fg=default bg=default modifiers=NONE/NONE
+line=2 width=73 text="      2 -old value                                                       " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 -" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=2 text="old" fg=#ffffff bg=#b3596b modifiers=NONE/NONE
 span=3 text=" value" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=4 text="                                                       " fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
-line=4 width=73 text="      2 +new value                                                       " fg=default bg=default modifiers=NONE/NONE
+line=3 width=73 text="      2 +new value                                                       " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 +" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=2 text="new" fg=#ffffff bg=#38a660 modifiers=NONE/NONE
 span=3 text=" value" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=4 text="                                                       " fg=#ffffff bg=#225c2b modifiers=NONE/NONE
-width=120 lines=5
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=33 text="  ⎿  Added 1 line, removed 1 line" fg=default bg=default modifiers=NONE/NONE
+width=120 lines=4
+line=0 width=33 text="  ⎿  Added 1 line, removed 1 line" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="Added " fg=default bg=default modifiers=NONE/NONE
 span=2 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=3 text=" line, removed " fg=default bg=default modifiers=NONE/NONE
 span=4 text="1" fg=default bg=default modifiers=BOLD/NONE
 span=5 text=" line" fg=default bg=default modifiers=NONE/NONE
-line=2 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
+line=1 width=13 text="      1  same" fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 1  " fg=#999999 bg=default modifiers=DIM/NONE
 span=2 text="same" fg=#ffffff bg=default modifiers=NONE/NONE
-line=3 width=113 text="      2 -old value                                                                                               " fg=default bg=default modifiers=NONE/NONE
+line=2 width=113 text="      2 -old value                                                                                               " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 -" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=2 text="old" fg=#ffffff bg=#b3596b modifiers=NONE/NONE
 span=3 text=" value" fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
 span=4 text="                                                                                               " fg=#ffffff bg=#7a2936 modifiers=NONE/NONE
-line=4 width=113 text="      2 +new value                                                                                               " fg=default bg=default modifiers=NONE/NONE
+line=3 width=113 text="      2 +new value                                                                                               " fg=default bg=default modifiers=NONE/NONE
 span=0 text="     " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text=" 2 +" fg=#ffffff bg=#225c2b modifiers=NONE/NONE
 span=2 text="new" fg=#ffffff bg=#38a660 modifiers=NONE/NONE
@@ -4265,27 +4253,23 @@ span=2 text="Read" fg=#ffffff bg=default modifiers=BOLD/NONE
 span=3 text="(src/lib.rs)" fg=default bg=default modifiers=NONE/NONE
 
 [transcript name=tool-result-ansi-success-macos kind=Tool platform=MacOs clock=0 verbose=false]
-width=20 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=20 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
-width=40 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=40 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
-width=80 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=80 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
-width=120 lines=2
-line=0 width=0 text="" fg=default bg=default modifiers=NONE/NONE
-line=1 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
+width=120 lines=1
+line=0 width=15 text="  ⎿  red output" fg=default bg=default modifiers=NONE/NONE
 span=0 text="  ⎿  " fg=#999999 bg=default modifiers=DIM/NONE
 span=1 text="red" fg=red bg=default modifiers=NONE/NONE
 span=2 text=" output" fg=#ffffff bg=default modifiers=NONE/NONE
@@ -23932,14 +23916,14 @@ cell_span=78..80 text="  " fg=reset bg=reset modifiers=NONE/NONE
 width=20 rows=16
 row=0 text="                    "
 cell_span=0..20 text="                    " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="● Task(inspect rende"
+row=1 text="● Agent(inspect rend"
 cell_span=0..2 text="● " fg=#999999 bg=reset modifiers=DIM/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..20 text="(inspect rende" fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="● Task(inspect tests"
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..20 text="(inspect rend" fg=reset bg=reset modifiers=NONE/NONE
+row=2 text="● Agent(inspect test"
 cell_span=0..2 text="● " fg=#4eba65 bg=reset modifiers=NONE/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..20 text="(inspect tests" fg=reset bg=reset modifiers=NONE/NONE
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..20 text="(inspect test" fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="Done (3 tool uses · "
 cell_span=0..20 text="Done (3 tool uses · " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="456 tokens · 2s)    "
@@ -23973,14 +23957,14 @@ cell_span=18..20 text="  " fg=reset bg=reset modifiers=NONE/NONE
 width=40 rows=16
 row=0 text="                                        "
 cell_span=0..40 text="                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="● Task(inspect renderer)                "
+row=1 text="● Agent(inspect renderer)               "
 cell_span=0..2 text="● " fg=#999999 bg=reset modifiers=DIM/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..40 text="(inspect renderer)                " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="● Task(inspect tests)                   "
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..40 text="(inspect renderer)               " fg=reset bg=reset modifiers=NONE/NONE
+row=2 text="● Agent(inspect tests)                  "
 cell_span=0..2 text="● " fg=#4eba65 bg=reset modifiers=NONE/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..40 text="(inspect tests)                   " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..40 text="(inspect tests)                  " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="Done (3 tool uses · 456 tokens · 2s)    "
 cell_span=0..40 text="Done (3 tool uses · 456 tokens · 2s)    " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="                                        "
@@ -24014,14 +23998,14 @@ cell_span=38..40 text="  " fg=reset bg=reset modifiers=NONE/NONE
 width=80 rows=16
 row=0 text="                                                                                "
 cell_span=0..80 text="                                                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="● Task(inspect renderer)                                                        "
+row=1 text="● Agent(inspect renderer)                                                       "
 cell_span=0..2 text="● " fg=#999999 bg=reset modifiers=DIM/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..80 text="(inspect renderer)                                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="● Task(inspect tests)                                                           "
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..80 text="(inspect renderer)                                                       " fg=reset bg=reset modifiers=NONE/NONE
+row=2 text="● Agent(inspect tests)                                                          "
 cell_span=0..2 text="● " fg=#4eba65 bg=reset modifiers=NONE/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..80 text="(inspect tests)                                                           " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..80 text="(inspect tests)                                                          " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="Done (3 tool uses · 456 tokens · 2s)                                            "
 cell_span=0..80 text="Done (3 tool uses · 456 tokens · 2s)                                            " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="                                                                                "
@@ -24056,14 +24040,14 @@ cell_span=78..80 text="  " fg=reset bg=reset modifiers=NONE/NONE
 width=120 rows=16
 row=0 text="                                                                                                                        "
 cell_span=0..120 text="                                                                                                                        " fg=reset bg=reset modifiers=NONE/NONE
-row=1 text="● Task(inspect renderer)                                                                                                "
+row=1 text="● Agent(inspect renderer)                                                                                               "
 cell_span=0..2 text="● " fg=#999999 bg=reset modifiers=DIM/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..120 text="(inspect renderer)                                                                                                " fg=reset bg=reset modifiers=NONE/NONE
-row=2 text="● Task(inspect tests)                                                                                                   "
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..120 text="(inspect renderer)                                                                                               " fg=reset bg=reset modifiers=NONE/NONE
+row=2 text="● Agent(inspect tests)                                                                                                  "
 cell_span=0..2 text="● " fg=#4eba65 bg=reset modifiers=NONE/NONE
-cell_span=2..6 text="Task" fg=#ffffff bg=reset modifiers=BOLD/NONE
-cell_span=6..120 text="(inspect tests)                                                                                                   " fg=reset bg=reset modifiers=NONE/NONE
+cell_span=2..7 text="Agent" fg=#ffffff bg=reset modifiers=BOLD/NONE
+cell_span=7..120 text="(inspect tests)                                                                                                  " fg=reset bg=reset modifiers=NONE/NONE
 row=3 text="Done (3 tool uses · 456 tokens · 2s)                                                                                    "
 cell_span=0..120 text="Done (3 tool uses · 456 tokens · 2s)                                                                                    " fg=reset bg=reset modifiers=NONE/NONE
 row=4 text="                                                                                                                        "

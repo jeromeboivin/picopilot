@@ -204,18 +204,21 @@ pub enum ChatEntry {
     },
     LocalOutput(Vec<Line<'static>>),
     AgentLaunch(Vec<LaunchedAgent>),
-    Completed,
+    /// End of a turn; carries Claude's `Brewed for 2s` summary when the turn ran a prompt.
+    Completed(Option<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchedAgent {
     pub tool_call_id: String,
     pub agent: String,
+    pub description: String,
     pub prompt: String,
     pub state: ToolCallState,
     pub error: Option<String>,
     pub response: Option<String>,
     pub agent_id: Option<String>,
+    pub metrics: Option<SubagentMetrics>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -598,6 +601,7 @@ pub struct App {
     animation_started_at: Option<Instant>,
     spinner: SpinnerState,
     spinner_turn: u64,
+    turn_started_at_ms: Option<u64>,
     spinner_override: Option<String>,
     reduced_motion: bool,
     should_quit: bool,
@@ -754,6 +758,7 @@ impl App {
     fn start_spinner_turn(&mut self, prompt: &str) {
         self.spinner_turn = self.spinner_turn.wrapping_add(1);
         let started_at_ms = self.animation_elapsed_ms();
+        self.turn_started_at_ms = Some(started_at_ms);
         let verb = self
             .spinner_override
             .as_deref()
@@ -946,7 +951,8 @@ impl App {
                     matches!(agent.state, ToolCallState::Queued | ToolCallState::Running)
                 }),
             ),
-            ChatEntry::Completed => return None,
+            ChatEntry::Completed(None) => return None,
+            ChatEntry::Completed(Some(_)) => (LiveEntryKind::Other, true),
         };
         let payload = entry_payload(entry, self.show_internals, self.transcript_expanded)?;
         Some(ScreenEntry::with_payload(
@@ -1515,7 +1521,12 @@ impl App {
             ApprovalDecision::Deny => ApprovalStatus::Denied,
             ApprovalDecision::Trust => ApprovalStatus::Trusted,
         };
-        self.push_entry(approval_entry(&request, status));
+        // An approved edit is shown by its `Update(path)` diff; like Claude, record nothing else.
+        if request.category != crate::permissions::ApprovalCategory::Edit
+            || status == ApprovalStatus::Denied
+        {
+            self.push_entry(approval_entry(&request, status));
+        }
         if self.pending_approvals.is_empty() {
             self.close_picker();
         } else {
@@ -1831,6 +1842,11 @@ impl App {
                     && self.tool_header_index(&tool_call_id).is_none()
                 {
                     self.launch_agent(tool_call_id, arguments);
+                } else if agent_id
+                    .as_deref()
+                    .is_some_and(|agent_id| self.is_launched_agent(agent_id))
+                {
+                    // A launched agent's tool calls are summarized by its `Done (…)` row.
                 } else if self.tool_header_index(&tool_call_id).is_none() {
                     self.finish_ansi_stream(AnsiStreamId::ToolOutput(tool_call_id.clone()));
                     let tool_name = sanitize_plain(&tool_name);
@@ -1952,6 +1968,31 @@ impl App {
                 metrics: None,
                 agent_id,
             }),
+            EventUpdate::SubagentCompleted {
+                tool_call_id,
+                duration_ms,
+                total_tool_calls,
+                total_tokens,
+                ..
+            }
+            | EventUpdate::SubagentFailed {
+                tool_call_id,
+                duration_ms,
+                total_tool_calls,
+                total_tokens,
+                ..
+            } if self.launched_agent_index(&tool_call_id).is_some() => {
+                if let Some((index, position)) = self.launched_agent_index(&tool_call_id) {
+                    if let ChatEntry::AgentLaunch(agents) = &mut self.entries[index] {
+                        agents[position].metrics = Some(SubagentMetrics {
+                            duration_ms,
+                            total_tool_calls,
+                            total_tokens,
+                        });
+                    }
+                    self.queue_screen_change(index);
+                }
+            }
             EventUpdate::SubagentCompleted {
                 name,
                 tool_call_id,
@@ -2078,12 +2119,20 @@ impl App {
                 self.reasoning_live_ids.clear();
                 self.set_fleet_active(false);
                 self.status.busy = false;
+                let summary = self.turn_started_at_ms.take().map(|started_at_ms| {
+                    let elapsed = self.animation_elapsed_ms().saturating_sub(started_at_ms);
+                    format!(
+                        "{} for {}",
+                        TURN_SUMMARY_VERBS[self.spinner_turn as usize % TURN_SUMMARY_VERBS.len()],
+                        format_turn_duration(elapsed)
+                    )
+                });
                 self.clear_spinner();
                 for index in completed_indices {
                     self.queue_screen_change(index);
                 }
-                if !matches!(self.entries.last(), Some(ChatEntry::Completed)) {
-                    self.push_entry(ChatEntry::Completed);
+                if !matches!(self.entries.last(), Some(ChatEntry::Completed(_))) {
+                    self.push_entry(ChatEntry::Completed(summary));
                 }
             }
         }
@@ -2103,6 +2152,7 @@ impl App {
             agent: argument("agent_type")
                 .or_else(|| argument("name"))
                 .unwrap_or_else(|| "agent".to_string()),
+            description: argument("description").unwrap_or_default(),
             prompt: argument("prompt")
                 .or_else(|| argument("description"))
                 .unwrap_or_default(),
@@ -2110,6 +2160,7 @@ impl App {
             error: None,
             response: None,
             agent_id: None,
+            metrics: None,
         };
         match self.open_agent_launch {
             Some(index) if index + 1 == self.entries.len() => {
@@ -3435,6 +3486,7 @@ async fn run_loop(
                                 crate::permissions::ApprovalCategory::Shell => "Bash",
                                 crate::permissions::ApprovalCategory::Task => "Task",
                                 crate::permissions::ApprovalCategory::ExternalWrite => "Write",
+                                crate::permissions::ApprovalCategory::Edit => "Edit",
                                 _ => request.tool_name.as_str(),
                             }
                         ),
@@ -4483,7 +4535,9 @@ fn prompt_layout(app: &App, area: Rect) -> PromptLayout {
         let control_rows = 1 + u16::from(matches!(app.picker, Some(PickerKind::Models)));
         let minimum_picker_rows = header_rows + 1 + control_rows;
         let footer_rows = u16::from(live_meter && prompt_budget > minimum_picker_rows);
-        let total_height = (picker_rows + 4 + footer_rows).min(prompt_budget);
+        // An edit preview replaces the approval's one-line `⎿ details` row.
+        let preview_rows = (approval_preview_lines(app, area.width).len() as u16).saturating_sub(1);
+        let total_height = (picker_rows + 4 + preview_rows + footer_rows).min(prompt_budget);
         return PromptLayout {
             todo_rows: 0,
             input_rows: 0,
@@ -5327,6 +5381,22 @@ fn picker_item_count(app: &App) -> usize {
     }
 }
 
+/// Diff rows shown in an edit approval prompt (Claude's `Edit file` preview).
+const APPROVAL_PREVIEW_ROWS: usize = 12;
+
+fn approval_preview_lines(app: &App, width: u16) -> Vec<Line<'static>> {
+    app.pending_approval()
+        .and_then(|request| request.preview.as_deref())
+        .map(|diff| {
+            crate::screen_model::render_approval_diff(
+                &sanitize_plain(diff),
+                width as usize,
+                APPROVAL_PREVIEW_ROWS,
+            )
+        })
+        .unwrap_or_default()
+}
+
 fn draw_inline_picker(frame: &mut Frame, app: &App, area: Rect) {
     let Some(picker) = app.picker else {
         return;
@@ -5357,28 +5427,60 @@ fn draw_inline_picker(frame: &mut Frame, app: &App, area: Rect) {
 
     let mut lines = if let PickerKind::Approval = picker {
         if let Some(request) = app.pending_approval() {
-            let tool_name = tool_user_facing_name(&sanitize_plain(&request.tool_name));
+            let tool_name = if request.category == crate::permissions::ApprovalCategory::Shell {
+                "Bash".to_string()
+            } else if request.category == crate::permissions::ApprovalCategory::Edit {
+                "Update".to_string()
+            } else {
+                tool_user_facing_name(&sanitize_plain(&request.tool_name))
+            };
             let details = sanitize_plain(&request.details).replace(['\r', '\n'], " ");
-            vec![
-                Line::from(vec![
+            let preview = approval_preview_lines(app, area.width);
+            if request.category == crate::permissions::ApprovalCategory::Edit || !preview.is_empty()
+            {
+                let path = std::path::Path::new(&details)
+                    .strip_prefix(&app.working_directory)
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_else(|_| details.clone());
+                // The transcript already shows `Update(path)`; title the box like Claude does.
+                let _ = tool_name;
+                let mut lines = vec![Line::from(vec![
                     Span::styled(
-                        format!("{} ", crate::screen_model::ToolPlatform::current().dot()),
-                        Style::default().fg(palette::PERMISSION),
+                        " Edit file ",
+                        Style::default()
+                            .fg(palette::PERMISSION)
+                            .add_modifier(Modifier::BOLD),
                     ),
-                    Span::styled(
-                        format!("{tool_name}({details})"),
-                        Style::default().fg(palette::TEXT),
-                    ),
-                ]),
-                Line::from(Span::styled(
-                    format!("  ⎿  {details}"),
-                    Style::default().fg(palette::INACTIVE),
-                )),
-                Line::from(Span::styled(
-                    "  Allow this tool call?",
+                    Span::styled(path.clone(), Style::default().fg(palette::TEXT)),
+                ])];
+                lines.extend(preview);
+                lines.push(Line::from(Span::styled(
+                    format!("  Do you want to make this edit to {path}?"),
                     Style::default().fg(palette::TEXT),
-                )),
-            ]
+                )));
+                lines
+            } else {
+                vec![
+                    Line::from(vec![
+                        Span::styled(
+                            format!("{} ", crate::screen_model::ToolPlatform::current().dot()),
+                            Style::default().fg(palette::PERMISSION),
+                        ),
+                        Span::styled(
+                            format!("{tool_name}({details})"),
+                            Style::default().fg(palette::TEXT),
+                        ),
+                    ]),
+                    Line::from(Span::styled(
+                        format!("  ⎿  {details}"),
+                        Style::default().fg(palette::INACTIVE),
+                    )),
+                    Line::from(Span::styled(
+                        "  Allow this tool call?",
+                        Style::default().fg(palette::TEXT),
+                    )),
+                ]
+            }
         } else {
             Vec::new()
         }
@@ -5527,10 +5629,16 @@ fn draw_inline_picker(frame: &mut Frame, app: &App, area: Rect) {
                 ));
             }
             PickerKind::Approval => {
-                let label = match index {
-                    0 => "Allow once",
-                    1 => "Deny",
-                    2 => "Trust for this session",
+                let edit = app.pending_approval().is_some_and(|request| {
+                    request.category == crate::permissions::ApprovalCategory::Edit
+                });
+                let label = match (index, edit) {
+                    (0, true) => "Yes",
+                    (1, true) => "No",
+                    (2, true) => "Yes, allow all edits this session",
+                    (0, false) => "Allow once",
+                    (1, false) => "Deny",
+                    (2, false) => "Trust for this session",
                     _ => "",
                 };
                 spans.push(Span::styled(label, label_style));
@@ -7032,6 +7140,12 @@ fn entry_payload(
     transcript_expanded: bool,
 ) -> Option<TranscriptPayload> {
     match entry {
+        // Tool-call-only turns and encrypted reasoning arrive without text: draw nothing.
+        ChatEntry::Assistant { content, .. } | ChatEntry::Reasoning { content, .. }
+            if content.trim().is_empty() =>
+        {
+            None
+        }
         ChatEntry::Assistant { content, .. } => {
             Some(TranscriptPayload::AssistantMarkdown(content.clone()))
         }
@@ -7121,12 +7235,19 @@ fn entry_payload(
             Some(TranscriptPayload::AgentLaunch(AgentLaunchPayload {
                 agents: agents
                     .iter()
-                    .map(|agent| LaunchedAgentPayload {
-                        agent: agent.agent.clone(),
-                        prompt: agent.prompt.clone(),
-                        state: agent.state,
-                        error: agent.error.clone(),
-                        response: agent.response.clone(),
+                    .map(|agent| {
+                        let metrics = agent.metrics.as_ref();
+                        LaunchedAgentPayload {
+                            agent: agent.agent.clone(),
+                            description: agent.description.clone(),
+                            prompt: agent.prompt.clone(),
+                            state: agent.state,
+                            error: agent.error.clone(),
+                            response: agent.response.clone(),
+                            duration_ms: metrics.and_then(|metrics| metrics.duration_ms),
+                            total_tool_calls: metrics.and_then(|metrics| metrics.total_tool_calls),
+                            total_tokens: metrics.and_then(|metrics| metrics.total_tokens),
+                        }
                     })
                     .collect(),
                 expanded: transcript_expanded,
@@ -7233,7 +7354,35 @@ fn entry_lines(
         | ChatEntry::ToolProgress { .. }
         | ChatEntry::ToolResult { .. } => Vec::new(),
         ChatEntry::LocalOutput(lines) => local_output_lines(lines),
-        ChatEntry::Completed => Vec::new(),
+        ChatEntry::Completed(summary) => summary
+            .iter()
+            .map(|summary| {
+                Line::from(Span::styled(
+                    format!("✻ {summary}"),
+                    Style::default().fg(palette::INACTIVE),
+                ))
+            })
+            .collect(),
+    }
+}
+
+const TURN_SUMMARY_VERBS: [&str; 8] = [
+    "Baked",
+    "Brewed",
+    "Churned",
+    "Cogitated",
+    "Cooked",
+    "Crunched",
+    "Sautéed",
+    "Worked",
+];
+
+fn format_turn_duration(elapsed_ms: u64) -> String {
+    let seconds = elapsed_ms / 1_000;
+    if seconds < 60 {
+        format!("{seconds}s")
+    } else {
+        format!("{}m {}s", seconds / 60, seconds % 60)
     }
 }
 
@@ -8220,7 +8369,7 @@ mod tests {
         let running = rendered_rows(&app, 100, 14);
         assert!(running
             .iter()
-            .any(|row| row.contains("Task(Inspect the repository)")));
+            .any(|row| row.contains("Agent(Inspect the repository)")));
         assert!(!running.iter().any(|row| row.contains("Explore")));
         assert!(!running.iter().any(|row| row.contains("agent-secret")));
 
@@ -8240,26 +8389,21 @@ mod tests {
     }
 
     #[test]
-    fn consecutive_task_calls_render_as_one_agent_launch_tree() {
+    fn task_calls_render_as_claude_agent_calls_and_hide_subagent_internals() {
         fn rows_contain_exact(text: &str, row: &str) -> bool {
             text.lines().any(|line| line.trim() == row)
         }
         let mut app = post_startup_app(None);
-        for (id, agent, prompt) in [
-            (
-                "task-1",
-                "fact-checker",
-                "Verify the release notes\nagainst the changelog",
-            ),
-            ("task-2", "qa", "reply with exactly: pong"),
+        for (id, description, prompt) in [
+            ("task-1", "Check release notes", "Verify the release notes"),
+            ("task-2", "Ping", "reply with exactly: pong"),
         ] {
             app.apply(EventUpdate::ToolStarted {
                 tool_call_id: id.to_string(),
                 tool_name: "task".to_string(),
                 arguments: Some(json!({
-                    "agent_type": agent,
-                    "description": "raw description",
-                    "name": "ping",
+                    "agent_type": "general-purpose",
+                    "description": description,
                     "prompt": prompt,
                 })),
                 agent_id: None,
@@ -8267,25 +8411,27 @@ mod tests {
         }
         app.apply(EventUpdate::SubagentStarted {
             name: "qa".to_string(),
-            description: "raw description".to_string(),
+            description: "Ping".to_string(),
             display_name: "QA".to_string(),
             tool_call_id: "task-2".to_string(),
             agent_id: Some("qa-agent".to_string()),
         });
+        app.apply(EventUpdate::ToolStarted {
+            tool_call_id: "inner".to_string(),
+            tool_name: "bash".to_string(),
+            arguments: Some(json!({"command": "echo pong"})),
+            agent_id: Some("qa-agent".to_string()),
+        });
 
-        let rows = rendered_rows(&app, 100, 14);
-        let text = rows.join("\n");
-        assert!(rows_contain_exact(&text, "● 2 agents launched"), "{text}");
-        assert!(!text.contains("ctrl+o"), "{text}");
-        assert!(text.contains("├─ @fact-checker"), "{text}");
+        let text = rendered_rows(&app, 100, 14).join("\n");
         assert!(
-            text.contains("│  Verify the release notes against the changelog"),
+            rows_contain_exact(&text, "● Agent(Check release notes)"),
             "{text}"
         );
-        assert!(text.contains("└─ @qa"), "{text}");
-        assert!(text.contains("   reply with exactly: pong"), "{text}");
-        assert!(!text.contains("Task("), "{text}");
-        assert!(!text.contains("raw description"), "{text}");
+        assert!(rows_contain_exact(&text, "● Agent(Ping)"), "{text}");
+        assert!(text.contains("Running…"), "{text}");
+        assert!(!text.contains("Bash("), "{text}");
+        assert!(!text.contains("reply with exactly"), "{text}");
 
         app.apply(EventUpdate::ToolCompleted {
             tool_call_id: "task-1".to_string(),
@@ -8294,36 +8440,40 @@ mod tests {
             agent_id: None,
             shell_completion: None,
         });
+        app.apply(EventUpdate::SubagentCompleted {
+            name: "qa".to_string(),
+            tool_call_id: "task-2".to_string(),
+            cancelled: false,
+            duration_ms: Some(3_200),
+            total_tool_calls: Some(2),
+            total_tokens: Some(1_520),
+            agent_id: Some("qa-agent".to_string()),
+        });
         app.apply(EventUpdate::ToolCompleted {
             tool_call_id: "task-2".to_string(),
             success: true,
-            message: Some("pong\nline two\nline three\nline four\nline five".to_string()),
+            message: Some("pong\nline two".to_string()),
             agent_id: None,
             shell_completion: None,
         });
         app.apply(EventUpdate::AssistantMessage {
             message_id: "subagent-message".to_string(),
-            content: "pong\nline two\nline three\nline four\nline five".to_string(),
+            content: "pong\nline two".to_string(),
             agent_id: Some("qa-agent".to_string()),
         });
         let text = rendered_rows(&app, 100, 20).join("\n");
-        assert_eq!(text.matches("line two").count(), 1, "{text}");
-        assert!(text.contains("│  Error: agent unavailable"), "{text}");
-        assert!(rows_contain_exact(&text, "⎿  pong"), "{text}");
-        assert!(rows_contain_exact(&text, "line three"), "{text}");
-        assert!(!text.contains("line four"), "{text}");
-        assert!(rows_contain_exact(&text, "(+2 lines)"), "{text}");
+        assert!(text.contains("Failed: agent unavailable"), "{text}");
+        assert!(
+            text.contains("Done (2 tool uses · 1.5k tokens · 3s)"),
+            "{text}"
+        );
+        assert!(!text.contains("Running…"), "{text}");
+        assert!(!text.contains("line two"), "{text}");
 
         app.transcript_expanded = true;
         app.queue_all_screen_changes();
         let text = rendered_rows(&app, 100, 24).join("\n");
-        assert!(text.contains("line five"), "{text}");
-        assert!(!text.contains("(+2 lines)"), "{text}");
-        assert!(
-            rows_contain_exact(&text, "│  Verify the release notes"),
-            "{text}"
-        );
-        assert!(text.contains("│  against the changelog"), "{text}");
+        assert_eq!(text.matches("line two").count(), 1, "{text}");
     }
 
     #[test]
@@ -8630,6 +8780,44 @@ mod tests {
     }
 
     #[test]
+    fn edit_approval_previews_the_diff_like_claude() {
+        let mut app = App::new(None);
+        let path = app.working_directory.join("hello.py");
+        let (respond_to, _response) = tokio::sync::oneshot::channel();
+        app.enqueue_approval(ApprovalRequest {
+            category: ApprovalCategory::Edit,
+            tool_name: "apply_patch".to_string(),
+            details: path.display().to_string(),
+            preview: Some("@@ -4,2 +4,3 @@\n \n+def goodbye(name):\n if True:\n".to_string()),
+            respond_to,
+        });
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).expect("test terminal");
+        terminal
+            .draw(|frame| draw(frame, &app))
+            .expect("edit approval should render inline");
+        let rows = terminal_rows(&terminal);
+        let text = rows.join("\n");
+        assert!(text.contains("Edit file hello.py"), "{text}");
+        assert!(text.contains("5 +def goodbye(name):"), "{text}");
+        let request = app
+            .resolve_approval(ApprovalDecision::ApproveOnce)
+            .expect("edit approval should resolve");
+        assert_eq!(request.category, ApprovalCategory::Edit);
+        assert!(
+            !app.entries()
+                .iter()
+                .any(|entry| matches!(entry, ChatEntry::Approval { .. })),
+            "an approved edit leaves no approval notice"
+        );
+        assert!(text.contains("╌╌╌"), "{text}");
+        assert!(
+            text.contains("Do you want to make this edit to hello.py?"),
+            "{text}"
+        );
+        assert!(text.contains("Yes, allow all edits this session"), "{text}");
+    }
+
+    #[test]
     fn approval_replaces_input_with_borderless_choices() {
         let mut app = App::new(None);
         let (respond_to, _response) = tokio::sync::oneshot::channel();
@@ -8637,6 +8825,7 @@ mod tests {
             category: ApprovalCategory::Shell,
             tool_name: "bash".to_string(),
             details: "cargo test".to_string(),
+            preview: None,
             respond_to,
         });
         let mut terminal = Terminal::new(TestBackend::new(100, 18)).expect("test terminal");
@@ -8668,6 +8857,7 @@ mod tests {
             category: ApprovalCategory::Shell,
             tool_name: "bash".to_string(),
             details: "cargo test".to_string(),
+            preview: None,
             respond_to,
         });
         let mut screen = ScreenModel::default();
@@ -8721,6 +8911,7 @@ mod tests {
             category: ApprovalCategory::Shell,
             tool_name: "bash".to_string(),
             details: "cargo test".to_string(),
+            preview: None,
             respond_to,
         });
 
@@ -8752,12 +8943,14 @@ mod tests {
             category: ApprovalCategory::Shell,
             tool_name: "first".to_string(),
             details: "first command".to_string(),
+            preview: None,
             respond_to: first_sender,
         });
         app.enqueue_approval(ApprovalRequest {
             category: ApprovalCategory::Shell,
             tool_name: "second".to_string(),
             details: "second command".to_string(),
+            preview: None,
             respond_to: second_sender,
         });
 
@@ -10391,6 +10584,7 @@ mod tests {
             category: ApprovalCategory::Shell,
             tool_name: HOSTILE.to_string(),
             details: HOSTILE.to_string(),
+            preview: None,
             respond_to,
         });
         assert_safe("approval", &approval);
@@ -10834,6 +11028,7 @@ mod tests {
             category: crate::permissions::ApprovalCategory::Shell,
             tool_name: "bash".to_string(),
             details: "pwd".to_string(),
+            preview: None,
             respond_to,
         });
         assert_eq!(handle_key(&mut app, ctrl_key('n')), UiAction::None);
@@ -10916,6 +11111,7 @@ mod tests {
             category: crate::permissions::ApprovalCategory::Shell,
             tool_name: "bash".to_string(),
             details: "cargo test".to_string(),
+            preview: None,
             respond_to,
         });
 
@@ -10973,6 +11169,7 @@ mod tests {
             category: crate::permissions::ApprovalCategory::Shell,
             tool_name: "bash".to_string(),
             details: "pwd".to_string(),
+            preview: None,
             respond_to,
         });
 

@@ -295,7 +295,7 @@ The exact shape is `{dot} {Name}({summary})`, with no space between name and `(`
 | Success | Solid `success` dot. |
 | Error | Solid `error` dot; never blinks. |
 
-Normally the name has no background and default `text`. Picopilot subagents MUST NOT add identity backgrounds. One blank line precedes a top-level header.
+Normally the name has no background and default `text`. Picopilot subagents MUST NOT add identity backgrounds. One blank line precedes a top-level header; none separates a header from its `⎿` result.
 
 Argument summaries MUST be tool-specific:
 
@@ -305,6 +305,8 @@ Argument summaries MUST be tool-specific:
 | Bash `sed -i` | Display path only. |
 | Read | Display path; `path · pages N`; verbose adds `path · lines A-B` or `path · from line N`. |
 | Edit/Write | Display path; empty for plan files. |
+| Copilot `view` | Shown as `Read(path)`; nonverbose result is `Read N lines` (`Listed N paths` for a directory). |
+| Copilot `apply_patch` | Shown as `Update(path)` (`Create(path)` for an added file); result is the file-edit diff parsed from the reported unified diff. |
 | Grep | `pattern: "…"`, optional `, path: "…"`. |
 | Glob | `pattern: "…", path: "…"`. |
 
@@ -617,13 +619,14 @@ All top-level picopilot-only events use the assistant hanging-indent shape and n
 
 | Surface | Exact form and state |
 | --- | --- |
-| Reasoning | `✻ Thinking…`; glyph `subtle`, body dim italic at column 2. Collapsed by default. Expand with the same command used for full tool output. Expanded body preserves the two-column hanging indent. |
-| Subagent | Ordinary `Task(description)` tool call with normal tool dot/state. Nested calls add one result-gutter level. No agent name or identity color. Closing row: `Done (N tool uses · N tokens · Ns)`. |
+| Reasoning | `✻ Thinking…`; glyph `subtle`, body dim italic at column 2. Omitted when the reasoning has no text (encrypted). Collapsed by default. Expand with the same command used for full tool output. Expanded body preserves the two-column hanging indent. |
+| Subagent | Ordinary `Agent(description)` tool call with normal tool dot/state, `Running…` while active. The subagent's own tool calls and messages are hidden. No agent name or identity color. Closing row: `Done (N tool uses · N tokens · Ns)`, tokens compact from 1,000 (`1.5k`); the response shows only in the expanded transcript. |
+| Turn end | Dim `✻ {Verb} for {N}s` row after each prompt's turn, verb past tense. |
 | Warning | Platform dot in `warning`, body column 2, no `warning:` label, no bold. |
 | Recoverable error | Same warning form; the former salmon tier is removed. |
 | Blocking error | Platform dot in `error`, body column 2, no `error:` label, no bold. |
 | Diagnostic | Platform dot in `subtle`, body column 2, no `debug` label, gated by `Ctrl+I`. |
-| Approval | Inline picker described above; it replaces input and remains live until resolved. |
+| Approval | Inline picker described above; it replaces input and remains live until resolved. A project edit is titled `Edit file path` (bold, permission colour), then shows the diff between dashed `╌` rules in `subtle` (at most 12 rows, then `… +N lines`), `Do you want to make this edit to path?`, and the choices `Yes`, `No`, `Yes, allow all edits this session`. An approved edit leaves no approval notice. |
 
 ## ANSI Sanitization And Shell-Output Security
 
@@ -725,7 +728,7 @@ The implementation MUST remove or replace these current picopilot mechanisms:
 | ratatui `unstable-rendered-line-info` | Exact `Vec<Line>::len()` from owned wrapper. |
 | Scattered hardcoded `Color::Rgb` values | Named dark palette above. |
 | User orange bold `❯ ` | Normal `subtle` pointer. |
-| Assistant green `● ` and agent-id prefix | Platform dot in `text`; nested subagents use `Task(...)` without identity label/color. |
+| Assistant green `● ` and agent-id prefix | Platform dot in `text`; nested subagents use `Agent(...)` without identity label/color. |
 | Blue `tool name [state]` and `$ command` | Dot-state `Name(args)` header plus gutter results. |
 | Combined unbounded shell output | Separate sanitized stdout/stderr blocks with width and truncation rules. |
 | Bordered approval box and `y/n/a/v` legend | Inline picker with self-describing choices. |

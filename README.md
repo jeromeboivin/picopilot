@@ -47,7 +47,7 @@ picopilot -r SESSION_ID "query"   resume a specific conversation
 | `-r`, `--resume ID` | Resume a conversation by session ID |
 | `--model MODEL` | Model for this run (overrides the remembered default) |
 | `--append-system-prompt TEXT` | Text for the otherwise empty system prompt |
-| `--permission-mode MODE` | `default` (= `acceptEdits`: project edits are automatic), `plan` (plan without changes), `bypassPermissions` |
+| `--permission-mode MODE` | `default` (project edits ask, showing the diff), `acceptEdits` (project edits are automatic), `plan` (plan without changes), `bypassPermissions` |
 | `--dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions`. Without it, `-p` denies requests that need confirmation |
 | `--allowedTools RULES...` | Allow without asking, Claude syntax: `Bash(git log:*)`, `Bash(npm test *)`, `Edit`, `Read(./docs/**)` |
 | `--disallowedTools RULES...` | Deny matching requests; deny wins over allow and over bypass mode |
@@ -66,8 +66,11 @@ picopilot reads Claude Code's files, in this order (later wins):
   `Bash`, `Edit`/`Write`, `Read`, `Task`/`Agent`, and `mcp__server` /
   `mcp__server__tool`. Deny beats ask, ask beats allow. `ask` always prompts,
   even in bypass mode (so `-p` denies it). Unmatched requests use picopilot's
-  own policy: project reads and edits are automatic; shell, task, MCP, and
-  out-of-project writes ask.
+  own policy: project reads are automatic; project edits, shell, task, MCP,
+  and out-of-project writes ask. An edit prompt previews the diff, and
+  "Yes, allow all edits this session" stops further edit prompts. In `-p`
+  mode nothing can ask, so edits need `--permission-mode acceptEdits` or an
+  allow rule such as `Edit`.
 - `env`: set for the runtime and its tools.
 - `model`: the default when `--model` is not given.
 - `hooks`: run by picopilot with Claude's semantics: input JSON on stdin

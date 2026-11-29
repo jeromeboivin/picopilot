@@ -351,6 +351,16 @@ struct LegacyToolExecutionPartialResultData {
 
 pub fn event_update(event: &SessionEvent) -> Option<EventUpdate> {
     let agent_id = event.agent_id.clone();
+    // A subagent's session-level events must not end the main session or replace its status:
+    // `subagent.failed` already reports a subagent's error under its launch row.
+    if agent_id.is_some()
+        && matches!(
+            event.event_type.as_str(),
+            "session.error" | "session.usage_info" | "session.model_change"
+        )
+    {
+        return None;
+    }
     match event.event_type.as_str() {
         "user.message" => event
             .typed_data::<UserMessageData>()

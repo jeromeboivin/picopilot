@@ -160,6 +160,11 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
+    /// Claude's `acceptEdits` mode: project file edits need no confirmation.
+    pub fn accepts_edits(&self) -> bool {
+        self.permission_mode == PermissionMode::AcceptEdits
+    }
+
     pub fn approves_everything(&self) -> bool {
         self.dangerously_skip_permissions
             || self.permission_mode == PermissionMode::BypassPermissions

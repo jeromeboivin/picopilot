@@ -1208,6 +1208,7 @@ fn footer_preserves_approval_choices_and_complete_active_hints() {
             category: picopilot::permissions::ApprovalCategory::Shell,
             tool_name: "bash".into(),
             details: "rm -rf build".into(),
+            preview: None,
             respond_to,
         });
         for height in 5..=9 {
@@ -1438,6 +1439,7 @@ fn footer_active_hints_follow_busy_picker_and_completion_key_routing() {
         category: picopilot::permissions::ApprovalCategory::Shell,
         tool_name: "bash".into(),
         details: "build".into(),
+        preview: None,
         respond_to,
     });
     let terminal = draw_startup(&app, 80, 9);
@@ -2624,9 +2626,9 @@ fn structured_shell_output_renders_styled_terminal_text() {
 
     let lines = render_transcript_payload(LiveEntryKind::Tool, &payload, 40);
 
-    assert_eq!(lines[1].to_string(), "  ⎿ \u{00a0}red");
+    assert_eq!(lines[0].to_string(), "  ⎿ \u{00a0}red");
     assert_eq!(
-        lines[1]
+        lines[0]
             .spans
             .iter()
             .find(|span| span.content == "red")
@@ -2988,9 +2990,9 @@ fn shell_output_preserves_styles_and_interior_blank_lines_without_trailing_space
     );
     let text = rendered.iter().map(ToString::to_string).collect::<Vec<_>>();
 
-    assert_eq!(text[1], "  ⎿ \u{00a0}red red red");
-    assert_eq!(text[2], "     ");
-    assert_eq!(text[3], "     second");
+    assert_eq!(text[0], "  ⎿ \u{00a0}red red red");
+    assert_eq!(text[1], "     ");
+    assert_eq!(text[2], "     second");
     assert!(rendered
         .iter()
         .flat_map(|line| line.spans.iter())
@@ -4168,7 +4170,7 @@ fn same_display_name_subagents_keep_separate_screen_entries() {
     assert_eq!(screen.committed_count(), 2);
     assert!(
         terminal_text(&terminal)
-            .matches("Task(task for agent-")
+            .matches("Agent(task for agent-")
             .count()
             >= 2
     );
@@ -5092,10 +5094,10 @@ fn tool_result_uses_the_five_cell_gutter_and_nested_results_do_not_stack_it() {
         0,
     );
 
-    assert_eq!(lines[1].to_string(), "  ⎿ \u{00a0}first");
-    assert_eq!(lines[2].to_string(), "     ");
-    assert_eq!(lines[3].to_string(), "     third");
-    assert!(!lines[2].to_string().contains('⎿'));
+    assert_eq!(lines[0].to_string(), "  ⎿ \u{00a0}first");
+    assert_eq!(lines[1].to_string(), "     ");
+    assert_eq!(lines[2].to_string(), "     third");
+    assert!(!lines[1].to_string().contains('⎿'));
     assert_eq!(nested_lines.len(), 1);
     assert_eq!(nested_lines[0].to_string(), "nested result");
 }
@@ -5121,20 +5123,20 @@ fn successful_edit_result_renders_a_semantic_diff_instead_of_generic_text() {
     let lines = render_transcript_payload(LiveEntryKind::Tool, &payload, 80);
     let rendered = lines.iter().map(ToString::to_string).collect::<Vec<_>>();
 
-    assert_eq!(rendered[1], "  ⎿ \u{00a0}Added 1 line, removed 1 line");
-    assert!(rendered[2].trim_end().ends_with("      1 -old"));
-    assert!(rendered[3].trim_end().ends_with("      1 +new"));
-    assert!(lines[2]
+    assert_eq!(rendered[0], "  ⎿ \u{00a0}Added 1 line, removed 1 line");
+    assert!(rendered[1].trim_end().ends_with("      1 -old"));
+    assert!(rendered[2].trim_end().ends_with("      1 +new"));
+    assert!(lines[1]
         .spans
         .iter()
         .any(|span| span.style.bg == Some(palette::DIFF_REMOVED)));
-    assert!(lines[3]
+    assert!(lines[2]
         .spans
         .iter()
         .any(|span| span.style.bg == Some(palette::DIFF_ADDED)));
     assert!(!rendered.iter().any(|line| line.contains("updated")));
 
-    let count_span = lines[1]
+    let count_span = lines[0]
         .spans
         .iter()
         .find(|span| span.content == "1")
@@ -5181,9 +5183,9 @@ fn file_edit_summary_uses_the_required_grammar_for_additions_removals_and_mixes(
         let payload = file_edit_result("edit", arguments, "completion text");
         let lines = render_transcript_payload(LiveEntryKind::Tool, &payload, 80);
 
-        assert_eq!(lines[1].to_string(), expected_summary);
+        assert_eq!(lines[0].to_string(), expected_summary);
         assert_eq!(
-            lines[1]
+            lines[0]
                 .spans
                 .iter()
                 .filter(|span| span
@@ -5208,7 +5210,7 @@ fn create_and_write_results_diff_from_empty_content() {
         .iter()
         .map(ToString::to_string)
         .collect::<Vec<_>>();
-    assert_eq!(create_text[1], "  ⎿ \u{00a0}Added 2 lines");
+    assert_eq!(create_text[0], "  ⎿ \u{00a0}Added 2 lines");
     assert!(create_text.iter().any(|line| line.contains("+first")));
     assert!(create_text.iter().any(|line| line.contains("+second")));
 
@@ -5218,8 +5220,8 @@ fn create_and_write_results_diff_from_empty_content() {
         "written",
     );
     let write_lines = render_transcript_payload(LiveEntryKind::Tool, &write_empty, 80);
-    assert_eq!(write_lines[1].to_string(), "  ⎿ \u{00a0}Added 0 lines");
-    assert_eq!(write_lines.len(), 2);
+    assert_eq!(write_lines[0].to_string(), "  ⎿ \u{00a0}Added 0 lines");
+    assert_eq!(write_lines.len(), 1);
 }
 
 #[test]
@@ -5258,7 +5260,7 @@ fn edit_argument_aliases_are_semantic_and_missing_inputs_keep_generic_results() 
     );
     let alias_lines = render_transcript_payload(LiveEntryKind::Tool, &aliases, 80);
     assert_eq!(
-        alias_lines[1].to_string(),
+        alias_lines[0].to_string(),
         "  ⎿ \u{00a0}Added 1 line, removed 1 line"
     );
 
@@ -5570,12 +5572,9 @@ fn tool_cancellation_is_a_single_dim_message() {
 
     assert_eq!(
         lines.iter().map(ToString::to_string).collect::<Vec<_>>(),
-        vec![
-            "".to_string(),
-            "  ⎿ \u{00a0}Interrupted · What should Claude do instead?".to_string(),
-        ]
+        vec!["  ⎿ \u{00a0}Interrupted · What should Claude do instead?".to_string()]
     );
-    assert!(lines[1].spans[0].style.add_modifier == ratatui::style::Modifier::DIM);
+    assert!(lines[0].spans[0].style.add_modifier == ratatui::style::Modifier::DIM);
 }
 
 #[test]

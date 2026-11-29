@@ -1089,6 +1089,7 @@ fn setup_approval_picker(app: &mut App) {
         category: ApprovalCategory::Shell,
         tool_name: "bash".to_string(),
         details: "cargo test --all-targets".to_string(),
+        preview: None,
         respond_to,
     });
 }
@@ -1099,6 +1100,7 @@ fn setup_resolved_approval(app: &mut App) {
         category: ApprovalCategory::Shell,
         tool_name: "bash".to_string(),
         details: "cargo test --all-targets".to_string(),
+        preview: None,
         respond_to,
     });
     let request = app

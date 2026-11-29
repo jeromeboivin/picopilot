@@ -146,6 +146,87 @@ pub(crate) fn build_file_diff_with_budget(
     })
 }
 
+/// Parses a unified diff (as Copilot reports for `apply_patch`) into the transcript diff model.
+/// Returns `None` when the text has no hunks.
+pub(crate) fn parse_unified_diff(text: &str) -> Option<FileDiff> {
+    let started_at = Instant::now();
+    let (mut additions, mut removals) = (0, 0);
+    let mut hunks: Vec<DiffHunk> = Vec::new();
+    let (mut old_line, mut new_line) = (0usize, 0usize);
+    for line in text.lines() {
+        if let Some(header) = line.strip_prefix("@@ ") {
+            let mut ranges = header.split_whitespace();
+            let start = |range: Option<&str>, sign: char| {
+                range
+                    .and_then(|range| range.strip_prefix(sign))
+                    .and_then(|range| range.split(',').next())
+                    .and_then(|start| start.parse::<usize>().ok())
+            };
+            old_line = start(ranges.next(), '-')?;
+            new_line = start(ranges.next(), '+')?;
+            hunks.push(DiffHunk { rows: Vec::new() });
+            continue;
+        }
+        let Some(hunk) = hunks.last_mut() else {
+            continue;
+        };
+        let (kind, number, body) = match line.split_at_checked(1) {
+            Some(("+", body)) => {
+                additions += 1;
+                new_line += 1;
+                (DiffRowKind::Added, new_line - 1, body)
+            }
+            Some(("-", body)) => {
+                removals += 1;
+                old_line += 1;
+                (DiffRowKind::Removed, old_line - 1, body)
+            }
+            Some((" ", body)) => {
+                old_line += 1;
+                new_line += 1;
+                (DiffRowKind::Context, new_line - 1, body)
+            }
+            None => {
+                old_line += 1;
+                new_line += 1;
+                (DiffRowKind::Context, new_line - 1, "")
+            }
+            _ => continue,
+        };
+        hunk.rows.push(DiffRow {
+            kind,
+            number,
+            segments: vec![DiffSegment {
+                text: body.to_string(),
+                changed: false,
+            }],
+            text: body.to_string(),
+        });
+    }
+    if hunks.is_empty() {
+        return None;
+    }
+    // Copilot splits the file on `\n`, so a trailing newline yields one phantom empty row.
+    if let Some(rows) = hunks.last_mut().map(|hunk| &mut hunk.rows) {
+        if rows
+            .last()
+            .is_some_and(|row| row.kind == DiffRowKind::Context && row.text.is_empty())
+        {
+            rows.pop();
+        }
+    }
+    for hunk in &mut hunks {
+        if apply_word_highlighting(&mut hunk.rows, started_at, DIFF_TIMEOUT).is_err() {
+            break;
+        }
+    }
+    Some(FileDiff {
+        additions,
+        removals,
+        hunks,
+    })
+}
+
 fn degraded_diff(old_text: &str, new_text: &str) -> Option<FileDiff> {
     if old_text.is_empty() {
         return Some(FileDiff {
@@ -335,8 +416,34 @@ mod tests {
     use std::time::Duration;
 
     use super::{
-        build_file_diff_with_budget, inline_segments, tokenize, DiffRowKind, MAX_DIFF_INPUT_BYTES,
+        build_file_diff_with_budget, inline_segments, parse_unified_diff, tokenize, DiffRowKind,
+        MAX_DIFF_INPUT_BYTES,
     };
+
+    #[test]
+    fn parses_unified_diff_hunks_with_line_numbers() {
+        let diff = parse_unified_diff(
+            "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -2,3 +2,4 @@\n keep\n-old\n+new\n+more\n tail\n",
+        )
+        .unwrap();
+        assert_eq!((diff.additions, diff.removals), (2, 1));
+        let rows: Vec<_> = diff.hunks[0]
+            .rows
+            .iter()
+            .map(|row| (row.kind, row.number, row.text.as_str()))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (DiffRowKind::Context, 2, "keep"),
+                (DiffRowKind::Removed, 3, "old"),
+                (DiffRowKind::Added, 3, "new"),
+                (DiffRowKind::Added, 4, "more"),
+                (DiffRowKind::Context, 5, "tail"),
+            ]
+        );
+        assert!(parse_unified_diff("no hunks here").is_none());
+    }
 
     #[test]
     fn tokenizes_unicode_word_whitespace_and_remaining_codepoints() {

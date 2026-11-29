@@ -431,7 +431,7 @@ pub(crate) mod offline {
             .await
             .expect("offline session");
         let (permission_handler, permission_requests) =
-            crate::permissions::permission_handler(".".into(), false, Default::default());
+            crate::permissions::permission_handler(".".into(), false, false, Default::default());
         let runtime = AppRuntime {
             client,
             permission_requests,
@@ -2702,6 +2702,7 @@ async fn connect_inner(
     let (permission_handler, permission_requests) = permission_handler(
         working_directory.clone(),
         config.approves_everything(),
+        config.accepts_edits(),
         config.permission_rules(&working_directory),
     );
     let client_options = client_options_for(config, &working_directory, provider_config);
