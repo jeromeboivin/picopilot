@@ -69,6 +69,7 @@ picopilot -r SESSION_ID "query"   resume a specific conversation
 | `--append-system-prompt TEXT` | Text for the otherwise empty system prompt |
 | `--minimal-prompt` | Add a ~100-token system prompt: directory, OS, date, tool guidance |
 | `--agents-md` | Add the project's `AGENTS.md` files (or `CLAUDE.md`) to the system prompt |
+| `--skills` | Enable every discovered skill from the start, as Copilot does |
 | `--permission-mode MODE` | `default`, `acceptEdits`, `plan`, or `bypassPermissions` |
 | `--dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions` |
 | `--allowedTools RULES...` | Allow without asking, e.g. `Bash(git log:*)`, `Edit`, `Read(./docs/**)` |
@@ -176,8 +177,10 @@ its parents. Set them permanently with `minimal_prompt: true` and
 `.claude/skills`, in the project and in your home directory (plus
 `~/.copilot/skills` and VS Code's `chat.agentSkillsLocations`). They are off by
 default: enable them per conversation with `Ctrl+S`, or by typing `/skill-name`.
-While any skill is enabled, the `skill` tool that loads them is added to the
-tools automatically.
+To have them all enabled at the start of every conversation, as Copilot does,
+use `--skills` or set `skills: true` at the top of `config.yaml`. While any
+skill is enabled, the `skill` tool that loads them is added to the tools
+automatically, and the model sees each enabled skill's name and description.
 
 **Agents** come from `~/.copilot/agents/`, the project's `.github/agents/`, and
 `~/.agents/agents/`. Restart picopilot after adding one. Delegating to custom

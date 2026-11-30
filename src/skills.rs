@@ -187,6 +187,15 @@ impl SkillSelection {
         Self::default()
     }
 
+    /// Every skill in the catalog, or none unless `enabled`.
+    pub fn initial(catalog: &SkillCatalog, enabled: bool) -> Self {
+        let mut selection = Self::none();
+        if enabled {
+            selection.select_all(catalog);
+        }
+        selection
+    }
+
     pub fn from_names<I, S>(catalog: &SkillCatalog, names: I) -> Self
     where
         I: IntoIterator<Item = S>,
@@ -916,6 +925,17 @@ mod tests {
                 "selected".to_string(),
             ])
         );
+
+        assert!(SkillSelection::initial(&catalog, false).is_empty());
+        let mut all_session = CreateSessionOptions::default();
+        all_session.tools.available_tools = lean();
+        SkillSelection::initial(&catalog, true).apply_session_config(&catalog, &mut all_session);
+        assert_eq!(all_session.skills.enabled, Some(true));
+        assert_eq!(
+            all_session.skills.disabled_skills,
+            Some(vec!["pr-stack".to_string()])
+        );
+        assert_eq!(all_session.tools.available_tools.as_ref().map(Vec::len), Some(3));
     }
 
     #[test]

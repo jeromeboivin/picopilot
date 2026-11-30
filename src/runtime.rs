@@ -1664,6 +1664,11 @@ impl AppRuntime {
         self.conversation_has_history
     }
 
+    /// The skills a new or resumed conversation starts with (`--skills` enables them all).
+    fn initial_skill_selection(&self) -> SkillSelection {
+        SkillSelection::initial(&self.skill_catalog, self.startup_config.skills)
+    }
+
     pub fn mark_conversation_started(&mut self) {
         self.conversation_has_history = true;
     }
@@ -1673,7 +1678,8 @@ impl AppRuntime {
         let provenance = self.toolset_provenance;
         let model_options = self.active_model_options.clone();
 
-        self.replace_empty_session(toolset, provenance, model_options, SkillSelection::none())
+        let skill_selection = self.initial_skill_selection();
+        self.replace_empty_session(toolset, provenance, model_options, skill_selection)
             .await?;
         self.conversation_has_history = false;
         Ok(())
@@ -1978,7 +1984,7 @@ impl AppRuntime {
             .await
             .map_err(ResumeError::Session)?;
 
-        let skill_selection = SkillSelection::none();
+        let skill_selection = self.initial_skill_selection();
         let expected = SessionIdentity {
             session_id,
             start_time: expected_start_time,
@@ -2667,7 +2673,6 @@ async fn connect_inner(
         .working_directory()
         .map_err(StartupError::CurrentDirectory)?;
     let mut skill_catalog = SkillCatalog::discover(&working_directory);
-    let active_skill_selection = SkillSelection::none();
     let (permission_handler, permission_requests) = permission_handler(
         working_directory.clone(),
         config.approves_everything(),
@@ -2681,6 +2686,7 @@ async fn connect_inner(
     let hosted_models = client.list_models().await.map_err(StartupError::Client)?;
     skill_catalog
         .hide_unlisted(runtime_skill_names(&client, &working_directory, &skill_catalog).await);
+    let active_skill_selection = SkillSelection::initial(&skill_catalog, config.skills);
     let (provider_registry, mut startup_banners) =
         discover_provider_registry(&provider_config.providers).await;
     if crate::config::uses_bundled_runtime() {

@@ -199,6 +199,10 @@ pub struct AppConfig {
     #[arg(long)]
     pub agents_md: bool,
 
+    /// Enable every discovered skill from the start, with the skill tool that loads them
+    #[arg(long)]
+    pub skills: bool,
+
     /// Built-in tools: "default", "" for none, or names like "Bash,Read,Edit"
     #[arg(long, value_name = "TOOLS")]
     pub tools: Option<String>,

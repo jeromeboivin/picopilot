@@ -63,6 +63,7 @@ async fn run(config: AppConfig) -> Result<bool, Box<dyn std::error::Error>> {
     }
     config.minimal_prompt |= provider_config.prompt.minimal_prompt;
     config.agents_md |= provider_config.prompt.agents_md;
+    config.skills |= provider_config.prompt.skills;
     let reduced_motion = config.reduced_motion;
     let toolset = config
         .tools

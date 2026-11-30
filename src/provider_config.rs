@@ -82,7 +82,7 @@ impl ProviderConfigFile {
     }
 }
 
-/// Opt-in additions to the otherwise empty system prompt (`config.yaml` top level).
+/// Opt-in additions to the otherwise minimal context (`config.yaml` top level).
 #[derive(Clone, Copy, Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
 pub struct PromptOptions {
     /// A short prompt with the working directory, OS, date and tool guidance.
@@ -91,6 +91,9 @@ pub struct PromptOptions {
     /// The project's AGENTS.md files (CLAUDE.md where a directory has none).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub agents_md: bool,
+    /// Every discovered skill enabled from the start, instead of none.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skills: bool,
 }
 
 /// Remembered per-provider defaults for the hosted Copilot provider (spec §1.2). Structurally
@@ -590,5 +593,19 @@ mod tests {
 
         assert!(!debug.contains("<set>"));
         assert!(debug.contains("api_key: None"));
+    }
+}
+
+#[cfg(test)]
+mod prompt_option_tests {
+    use super::PromptOptions;
+
+    #[test]
+    fn context_options_are_off_unless_set() {
+        let none: PromptOptions = serde_yaml::from_str("{}").unwrap();
+        assert_eq!(none, PromptOptions::default());
+        let all: PromptOptions =
+            serde_yaml::from_str("minimal_prompt: true\nagents_md: true\nskills: true\n").unwrap();
+        assert!(all.minimal_prompt && all.agents_md && all.skills);
     }
 }
